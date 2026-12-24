@@ -32,6 +32,18 @@ function stPart(name){
  if(has(/casing|housing/)&&half)return has(/\blp\b|low pressure/)?'stLp'+half:has(/\b[hi]p\b|(high|intermediate) pressure/)?'stHp'+half:null;
  return has(/shaft|rotor|blade/)?'stShaft':null}
 
+// object name -> part of the boiler
+function hrPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/\bframe|platform|stair|railing/)&&!has(/stack/))return'hrFrame';
+ if(has(/stack|chimney/))return'hrStack';
+ if(has(/\bducts?\b/))return'hrDucts';
+ if(has(/casing/))return has(/front/)?'hrFront':'hrCasing';
+ if(has(/\bdrums?\b/))return'hrDrums';
+ if(has(/pump/))return'hrPumps';
+ if(has(/tubes?\b|evaporator|economi|superheater|preheater/))return'hrTubes';
+ return has(/pipe/)?'hrPipes':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();

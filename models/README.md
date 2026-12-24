@@ -1,10 +1,10 @@
 # Models
 
-Put GLB files exported from Blender here. The page looks for `gas-turbine.glb` and `steam-turbine.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
+Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb` and `boiler.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
 
 Each file is built by the script with the same name in `blender/`. To change a model, do one of these:
 
-- Edit the script and run `npm run model:gas` or `npm run model:steam` (`npm run model` does both). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
+- Edit the script and run `npm run model:gas`, `npm run model:steam` or `npm run model:boiler` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
 - Open the `.blend` file in Blender, edit it and export with the settings below. Running the script later overwrites such edits.
 
 ## Object names in `gas-turbine.glb`
@@ -38,20 +38,34 @@ Use these as object names in Blender's outliner (mesh and material names do not 
 
 LP is the low pressure turbine. HP is the casing that holds the high and intermediate pressure turbines.
 
-## Rules for both files
+## Object names in `boiler.glb`
+
+| Object name | Boiler selected | X-ray |
+|---|---|---|
+| `Casing front` | fades | fades |
+| `Casing back`, `Casing roof and floor`, `Inlet duct`, `Outlet duct` | stays solid | fades |
+| `Superheater`, `Preheater` and other tube groups (names with `tubes`, `evaporator` or `economiser`) | appears | appears |
+| `Drums`, `Boiler pipes`, `Feed pumps`, `Steel frame`, `Stack` | stays solid | stays solid |
+
+- Without a `Casing front` the whole casing fades when the boiler is selected.
+- A material whose name ends in `tubes` glows in its own colour with the heat in the steam.
+
+## Rules for all files
 
 - A part missing from the file keeps its placeholder, so you can export one part at a time.
 - One joined `Bearings` object also works. In the gas turbine it is divided halfway between the two bearings.
 - A gas turbine shaft material called `Hot blades` glows with the load.
-- Custom properties on an object (exported with Include, Custom Properties): `outline` = false leaves it out of the glowing X-ray outline, good for small details. `inside` = true draws it only with X-ray or open casings, good for blades. `small` = a number draws it only while 1 m is at least that many pixels high on the screen: 24 suits bolts, 9 suits flanges and thin pipes.
+- Custom properties on an object (exported with Include, Custom Properties): `outline` = false leaves it out of the glowing X-ray outline, good for small details. `inside` = true draws it only with X-ray or open casings (in the boiler: when selected or with X-ray), good for blades and tubes. `small` = a number draws it only while 1 m is at least that many pixels high on the screen: 24 suits bolts, 9 suits flanges and thin pipes.
 - Objects with other names are shown but do not move or fade. The console lists them.
 
 ## Position and size
 
 - 1 Blender unit = 1 m, X along the shaft, Z up. The side facing the default camera is Blender's -Y.
-- The world origin is on the shaft centre line. The page puts it 3 m above the floor for the gas turbine and 5.6 m for the steam turbine.
+- Turbines: the world origin is on the shaft centre line. The page puts it 3 m above the floor for the gas turbine and 5.6 m for the steam turbine.
+- Boiler: the world origin is on the floor under the gas turbine, so X is the same as on the page.
 - Gas turbine, positions along X: generator casing -9.35 to -4.05, bearing 1 at -9.95, bearing 2 at -3.05, compressor -0.2 to 3.2, combustor 3.2 to 4.65, turbine 4.65 to 6.75, exhaust to 10.
 - Steam turbine, positions along X: generator casing -14.1 to -8.9, LP casing -5.2 to 3.2, HP casing 4.4 to 9.7, bearings at -14.75, -7.75, -5.95, 3.8 and 10.4. The top of the table is at Z -2.2, the floor at -5.6. The page's steam pipes end at X 10.1, Y -3 and X 7.7, Y 3, both at Z -0.7.
+- Boiler, positions along X: inlet duct from 14.85, casing 18.5 to 34.6, stack at 38.7. The page's steam pipes start at X 19.4 and 20.5, Y 0, Z 19.1. Its water pipes end at X 33.1 and 34.1, Y 5.3, Z 1.
 
 ## Export
 

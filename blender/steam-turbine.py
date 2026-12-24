@@ -19,19 +19,6 @@ C = -1        # middle of the low pressure turbine
 WARM = material('Warm blades', 'c79b6c', .9, .3)
 
 def curve(*pts): return lambda x: next((lerp(r0, r1, clamp((x - x0) / (x1 - x0), 0, 1)) for (x0, r0), (x1, r1) in zip(pts, pts[1:]) if x <= x1), pts[-1][1])
-def stand_on(p, d): return Matrix.Translation(p) @ Vector((1, 0, 0)).rotation_difference(Vector(d)).to_matrix().to_4x4()
-def cover(p, M, R, h, n, mat=GUN, top=BRIGHT, r=.03):
-    """round bolted cover, M maps the X axis to its direction"""
-    p.solid(soft([(-.12, R * .86), (h * .5, R * .86), (h * .5, R), (h, R), (h, R * .7), (h + .03, R * .62)], .012), mat, 28, M)
-    if top: p.solid([(h, R * .6), (h + .045, R * .58), (h + .05, R * .5)], top, 24, M)
-    ax = M.to_3x3() @ Vector((1, 0, 0))
-    for i in range(n): p.bolt(M @ Vector((h, R * .85 * cos(i / n * TAU), R * .85 * sin(i / n * TAU))), ax, r, r * 1.5)
-def joint(p, M, R, r, n, w=.07, mat=GUN):
-    """pair of pipe flanges, centre plane at the origin of M"""
-    for s in (-1, 1): p.turn(soft([(min(s * .005, s * w), r), (min(s * .005, s * w), R), (max(s * .005, s * w), R), (max(s * .005, s * w), r)], .01), mat, 0, TAU, 28, M=M)
-    ax = M.to_3x3() @ Vector((1, 0, 0))
-    for i in range(n):
-        for s in (-1, 1): p.bolt(M @ Vector((s * w, (R + r) / 2 * cos(i / n * TAU), (R + r) / 2 * sin(i / n * TAU))), ax * s, .034, .05)
 
 # ---------- generator: the same machine as in the gas turbine train, moved along the shaft ----------
 Part.shift = (-4.8, 0, 0)

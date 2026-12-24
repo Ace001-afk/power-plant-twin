@@ -1,4 +1,4 @@
-"""Shared by the model scripts in this folder: materials, a small mesh builder, parts both turbines use, shading and export.
+"""Shared by the model scripts in this folder: materials, a small mesh builder, parts used more than once, shading and export.
 
 X runs along the shaft, Z is up, -Y faces the default camera. 1 unit = 1 m.
 """
@@ -221,6 +221,23 @@ def ribbed(p, loops, ribs, mat=DARK, h=.1, w=.07, rib=FRAME):
         A, B, C, D = g(-.03, -w / 2), g(h, -w / 2), g(h, w / 2), g(-.03, w / 2); m = len(lp)
         p.add(A + B + C + D, [(a * m + j, a * m + (j + 1) % m, (a + 1) % 4 * m + (j + 1) % m, (a + 1) % 4 * m + j) for a in range(4) for j in range(m)], rib)
 
+# ---------- covers and flanges ----------
+def stand_on(p, d):
+    """matrix that moves the X axis to point p and turns it to direction d"""
+    return Matrix.Translation(p) @ Vector((1, 0, 0)).rotation_difference(Vector(d)).to_matrix().to_4x4()
+def cover(p, M, R, h, n, mat=GUN, top=BRIGHT, r=.03):
+    """round bolted cover, M maps the X axis to its direction"""
+    p.solid(soft([(-.12, R * .86), (h * .5, R * .86), (h * .5, R), (h, R), (h, R * .7), (h + .03, R * .62)], .012), mat, 28, M)
+    if top: p.solid([(h, R * .6), (h + .045, R * .58), (h + .05, R * .5)], top, 24, M)
+    ax = M.to_3x3() @ Vector((1, 0, 0))
+    for i in range(n): p.bolt(M @ Vector((h, R * .85 * cos(i / n * TAU), R * .85 * sin(i / n * TAU))), ax, r, r * 1.5)
+def joint(p, M, R, r, n, w=.07, mat=GUN):
+    """pair of pipe flanges, centre plane at the origin of M"""
+    for s in (-1, 1): p.turn(soft([(min(s * .005, s * w), r), (min(s * .005, s * w), R), (max(s * .005, s * w), R), (max(s * .005, s * w), r)], .01), mat, 0, TAU, 28, M=M)
+    ax = M.to_3x3() @ Vector((1, 0, 0))
+    for i in range(n):
+        for s in (-1, 1): p.bolt(M @ Vector((s * w, (R + r) / 2 * cos(i / n * TAU), (R + r) / 2 * sin(i / n * TAU))), ax * s, .034, .05)
+
 # ---------- generator ----------
 def gen_half(name, a, b, up, cooler, leads):
     root = empty(name); p = Part(name + ' shell', root); d = Part(name + ' inside', root, outline=False, small=9); s = 1 if up else -1
@@ -346,20 +363,20 @@ def stand(p, x, Z):
     p.box((x, -.93, -.8), (.3, .16, .34), FRAME, .02); p.rod((x, -1.0, -.8), (x, -1.03, -.8), .09, BRIGHT, 16)
 
 # ---------- shading baked into vertex colours, then export ----------
-def finish(name):
-    """writes models/<name>.glb and blender/<name>.blend"""
+def group(o): return o.parent.name if o.parent else o.name.removesuffix(' bolts')
+def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q)):
+    """writes models/<name>.glb and blender/<name>.blend
+    reach: how far shading looks for neighbours, in m. shades(o, q): does object q darken o. Parts that come apart should not"""
     objs = [o for o in bpy.data.objects if o.type == 'MESH']
-    group = lambda o: o.parent.name if o.parent else o.name.removesuffix(' bolts')
     if not FAST:
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48
-        sc.world = bpy.data.worlds.new('World'); sc.world.light_settings.distance = .9
+        sc.world = bpy.data.worlds.new('World'); sc.world.light_settings.distance = reach
         sc.render.bake.target = 'VERTEX_COLORS'
         import numpy as np
         for o in objs:
             a = o.data.color_attributes.new('Shade', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = a; o.data.color_attributes.render_color_index = 0
             bpy.ops.object.select_all(action='DESELECT')
-            # neighbours that move together shade each other, parts that come apart do not
-            for q in objs: q.hide_render = group(q) != group(o)
+            for q in objs: q.hide_render = not shades(o, q)
             o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO')
             n = len(o.data.vertices); c = np.empty(n * 4, np.float32); a.data.foreach_get('color', c); c = c.reshape(-1, 4)
             c[:, :3] = .42 + .58 * np.clip(c[:, :3], 0, 1) ** .8; c[:, 3] = 1; a.data.foreach_set('color', c.ravel())
