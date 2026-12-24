@@ -316,10 +316,10 @@ const paint=()=>{
  const wrap=(t,x,y,w,px,c)=>{g.font=`500 ${px}px ${font}`;let l='';for(const q of t.split(' ')){if(l&&g.measureText(l+' '+q).width>w){text(l,x,y,px,c);y+=px*1.2;l=q}else l=l?l+' '+q:q}text(l,x,y,px,c);return y+px*1.2};
  const trend=(x,y,w,h)=>{for(const v of [0,200,400]){g.fillStyle=line;g.fillRect(x,y+h-v/450*h,w,2)}
   for(const [f,c] of [[v=>v[0]+v[1],C.teal],[v=>v[0],C.amber]]){g.beginPath();hist.forEach((v,i)=>g.lineTo(x+i/60*w,y+h-f(v)/450*h));g.strokeStyle=c;g.lineWidth=5;g.lineJoin='round';g.stroke();g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.globalAlpha=.16;g.fillStyle=c;g.fill();g.globalAlpha=1}};
- const bars=(x,y,w,gap,px)=>G.forEach((q,i)=>{const v=q[3](),c=v>q[5][0][1]?C.red:C.teal,Y=y+i*gap;if(px){text(q[0],x,Y,px,soft);text(v.toFixed(q[4])+' '+q[1],x+w,Y,px,ink,'right',600)}const b=px?Y+12:Y;g.fillStyle=line;g.fillRect(x,b,w,14);g.fillStyle=c;g.fillRect(x,b,w*clamp(v/q[2],.01,1),14);for(const k of q[5]){g.fillStyle='#dfe6ec';g.fillRect(x+w*k[1]/q[2]-2,b-4,4,22)}});
+ const bars=(x,y,w,gap,px)=>G.forEach((q,i)=>{const none=S.no.has(q[6]),v=none?0:q[3](),c=v>q[5][0][1]?C.red:C.teal,Y=y+i*gap;if(px){text(q[0],x,Y,px,soft);text(none?'No data':v.toFixed(q[4])+' '+q[1],x+w,Y,px,ink,'right',600)}const b=px?Y+12:Y;g.fillStyle=line;g.fillRect(x,b,w,14);g.fillStyle=c;g.fillRect(x,b,w*clamp(v/q[2],none?0:.01,1),14);for(const k of q[5]){g.fillStyle='#dfe6ec';g.fillRect(x+w*k[1]/q[2]-2,b-4,4,22)}});
  g.fillStyle='#080c10';g.fillRect(0,0,1536,512);
  // left: output of both units over the last minute
- card(10,10,452,332);text('Plant output',30,52,32,soft);text(new Date().toLocaleTimeString('en-GB').slice(0,5),442,52,32,soft,'right');text(fmt(total()),30,140,96,ink,'left',600);const w=g.measureText(fmt(total())).width;text('MW',42+w,140,40,soft);trend(30,172,412,150);
+ card(10,10,452,332);text('Plant output',30,52,32,soft);text(clock().slice(0,5),442,52,32,soft,'right');const out=rd('mw st','')?'–':fmt(total());text(out,30,140,96,ink,'left',600);const w=g.measureText(out).width;text('MW',42+w,140,40,soft);trend(30,172,412,150);
  // middle: how the areas feed each other
  const B={gas:[490,30,'Gas supply'],gt:[690,30,'Gas turbine'],yard:[890,30,'Switchyard'],hrsg:[490,214,'Boiler'],st:[690,214,'Steam turbine'],cool:[890,214,'Cooling']},go2=(c,on,...q)=>{g.beginPath();for(const a of q)g.lineTo(...a);g.strokeStyle=on?c:line;g.lineWidth=7;g.stroke()};
  card(472,10,602,332);go2(C.amber,on(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',on(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
@@ -328,7 +328,7 @@ const paint=()=>{
  card(1084,10,442,332,n?n[0]:0);if(n){g.globalAlpha=.2;g.fillStyle=n[0];g.fillRect(1084,10,442,332);g.globalAlpha=1;const y=wrap(n[1],1110,66,396,44,ink);wrap(n[2],1110,y+14,396,32,soft)}else{text('Trip limits',1104,52,32,soft);bars(1104,104,402,84,27)}
  // small pictures for the monitors
  const s=(i,t,k,f)=>{const x=i*256;g.fillStyle=A[k]?.[1]==C.red?'#3a1a1c':'#141c24';g.fillRect(x+3,361,250,143);text(t,x+14,390,24,soft);f(x)},big=v=>x=>{text(v[0],x+14,448,48,ink,'left',600);text(v[1],x+14,488,28,soft)};
- s(0,'Gas turbine','gt',big([fmt(S.mw)+' MW',fmt(S.rpm)+' rpm']));s(1,'Output','all',x=>trend(x+14,402,228,92));s(2,'Limits','',x=>bars(x+14,410,228,32));s(3,'Steam turbine','st',big([fmt(S.st)+' MW',fmt(S.srpm)+' rpm']));s(4,'Boiler','hrsg',big([fmt(steam())+' kg/s',mw(S.q)]));s(5,'To the grid','yard',big([mw(total()*.98),'400 kV']));
+ s(0,'Gas turbine','gt',big([rd('mw',fmt(S.mw)+' MW'),rd('rpm',fmt(S.rpm)+' rpm')]));s(1,'Output','all',x=>trend(x+14,402,228,92));s(2,'Limits','',x=>bars(x+14,410,228,32));s(3,'Steam turbine','st',big([rd('st',fmt(S.st)+' MW'),rd('srpm',fmt(S.srpm)+' rpm')]));s(4,'Boiler','hrsg',big([rd('q',fmt(steam())+' kg/s'),rd('q',mw(S.q))]));s(5,'To the grid','yard',big([rd('mw st',mw(total()*.98)),'400 kV']));
  picT.needsUpdate=true;strip.material.color.set(n?n[0]:C.teal)};
 let picAge=9;
 box(13,5,9,62,0,28,M.block);
@@ -482,13 +482,13 @@ go=dt=>{
   pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true}
  const bad=S.mode=='fault'?clamp(S.f/10,.15,1):S.mode=='trip'?1:0,bl=calm?1:.7+.3*Math.sin(S.t*7);
  gBrg.material.opacity=bad*.75*bl;lamp.intensity=bad*40*bl;for(const m of faultM){m.emissive.set('#ff2a1c');m.emissiveIntensity=bad*1.3*bl}
- {const b=S.sm=='fault'?clamp(S.g/10,.15,1):S.sm=='trip'?1:0;for(const m of pumpM){m.emissive.set('#ff2a1c');m.emissiveIntensity=b*.8*bl}}
+ {const b=rec?0:S.sm=='fault'?clamp(S.g/10,.15,1):S.sm=='trip'?1:0;for(const m of pumpM){m.emissive.set('#ff2a1c');m.emissiveIntensity=b*.8*bl}}
  const w=calm?.5:(S.t*.7)%1;pulse.scale.setScalar(1+w*3.2);pulse.material.opacity=bad*(1-w)*.9;
  rot.position.y=AX+(bad&&!calm?Math.sin(S.t*60)*.012*bad*sp:0);
  R.render(sc,cam);
  // labels: hidden behind the columns and the control bar, kept inside the view, lifted when they would cover each other
  const put=[];
- for(const b of pins){if(b.hidden)continue;const P=PARTS[b.dataset.k],p=P.p,lift=P.u&&(p[0]>-.5||p[0]<-4)?op*3.1:0;v3.set(p[0],p[1]+lift,p[2]).project(cam);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,off=v3.z>1||x<side+6||x>W-side-6||y<safeTop||side>0&&y>H-50;b.classList.toggle('off',off);if(!off)put.push([b,x,y,b.w])}
+ for(const b of pins){if(b.hidden)continue;const P=PARTS[b.dataset.k],p=P.p,lift=P.u&&(p[0]>-.5||p[0]<-4)?op*3.1:0;v3.set(p[0],p[1]+lift,p[2]).project(cam);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,off=v3.z>1||x<side+6||x>W-side-6||y<safeTop||side>0&&y>H-safeEnd;b.classList.toggle('off',off);if(!off)put.push([b,x,y,b.w])}
  put.sort((a,b)=>b[2]-a[2]);const done=[];
  for(const [b,x,y,w] of put){b.style.transform=`translate(${x}px,${y}px)`;if(!w)continue;
   const X=clamp(x,side+w/2+6,W-side-w/2-6);let l=0;while(l<5&&done.some(d=>Math.abs(d[0]-X)<(d[2]+w)/2+5&&Math.abs(d[1]-y+l*31)<31))l++;done.push([X,y-l*31,w]);

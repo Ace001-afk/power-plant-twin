@@ -5,17 +5,21 @@ Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScri
 ## Commands
 - `npm start` serves the site on port 5173
 - `npm run check` checks JavaScript syntax
+- `node data/make-example.js` writes `data/example-day.csv` again
 - `npm run model` rebuilds all GLB files with Blender (needs `blender` on the command line). `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard`, `npm run model:supply`, `npm run model:water` and `npm run model:control` rebuild one
 
 ## Files
 - `index.html`: page structure, loads the scripts in order
 - `css/style.css`: all styles. Phone layout first (the 3D view sticks to the top), tablet from 760px, desktop from 1080px
-- `js/simulation.js`: state `S` and `step(dt)`. Live sensor data should replace `step`
+- `js/simulation.js`: state `S`, `step(dt)`, the alarm and trip limits (`LIMIT`) and `rec`, the recording that is played back (null while the page simulates)
+- `js/recording.js`: `readRecording()` reads a CSV file and finds alarms, trips, stops and starts in it. `COLUMNS` lists the sensors. No page code, so it can be tested in Node
+- `js/playback.js`: `setTime()` fills `S` from the recording, play, timeline, next event, speed, and `useSource()`, which switches between simulation and recording
+- `data/`: the example day, the script that makes it, and `README.md` with the columns and rules for files
 - `js/panels.js`: area list, charts, trip limits, message over the 3D view (`notice`), short reading and colour of each area (`states`), event log, `PARTS` (areas, texts, readings, camera views), `TOUR`
 - `js/models.js`: `loadModel()` loads a GLB and sorts its meshes by object name, `gtPart()`, `stPart()`, `hrPart()`, `ctPart()`, `ydPart()`, `gsPart()`, `wtPart()` and `rmPart()` map Blender names to parts of the gas turbine, steam turbine, boiler, cooling towers, switchyard, gas supply, water area and control building
 - `js/three-module.mjs`: hands the page's Three.js to the GLB loader (an ES module, fetched from the CDN only when a GLB exists)
 - `js/scene.js`: `buildScene()`, all 3D geometry, camera, and `go(dt)`, which draws each frame
-- `js/main.js`: buttons, tour timer, main loop
+- `js/main.js`: buttons, tour timer, main loop (calls `replay(dt)` with a recording, else `step(dt)`)
 - `blender/gas-turbine.py`, `blender/steam-turbine.py`, `blender/boiler.py`, `blender/cooling-towers.py`, `blender/switchyard.py`, `blender/gas-supply.py`, `blender/water.py`, `blender/control-room.py`: build the models. The `.blend` files are the same models to open in Blender
 - `blender/kit.py`: shared by the scripts: materials, mesh builder, generator, bearings, flanges, steel frames, handrails, fences, signs, valves and pipe supports (`pipework()`), paving, copies that share a mesh, baked shading and export. After a change here rebuild all models
 - `models/`: GLB exports from Blender (both turbines, the boiler, the cooling towers, the switchyard, the gas supply, the water area and the control room). Names, position and export settings are in `models/README.md`
@@ -47,8 +51,10 @@ The scripts are classic scripts that share top-level names, so load order matter
 ## Behaviour to keep
 - Bearing 2 fault: alarm at 9.3 mm/s, gas turbine trips at 14.7 mm/s, then steam falls and the steam turbine stops
 - Cooling pump fault: pump 1 glows red, alarm at 120 mbar, steam turbine trips at 200 mbar, gas turbine keeps running
-- All readings are simulated and the page says so
+- The page always says where the readings come from: simulated, made-up example, or the name of the file. An opened file never leaves the browser
+- With a recording, a sensor that is missing or silent shows "No data" (`rd()` in `js/panels.js`), never a made-up number. New readings must use `rd()` too. A stop is called a trip only when the trip limit was passed before
+- With a recording, the state for a time comes from that time alone, so jumping back and forth always gives the same picture
 
 ## Next steps
 1. Check performance on a real phone
-2. Connect real or recorded sensor data in place of `step`
+2. Live data: let new readings fill `S` the way `setTime()` does. It needs to be known which system the sensors report to

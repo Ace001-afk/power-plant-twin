@@ -16,7 +16,7 @@ const start=d=>{if(d?.load){S.load=d.load;$('load').value=d.load*100;xrT=d.xrT;o
  try{buildScene();$('wait').remove()}catch(err){console.error(err);$('wait').textContent='This browser could not start 3D graphics. The readings still work.';$('pins').hidden=true}
  view(sel);ui();addEventListener('resize',ui);document.fonts?.ready.then(ui);let seen=true;const ioStage=new IntersectionObserver(e=>seen=e[0].isIntersecting);ioStage.observe($('stage'));
  let last=performance.now(),pa=0;
- const loop=t=>{const dt=clamp((t-last)/1000,0,.06);last=t;step(dt);
+ const loop=t=>{const dt=clamp((t-last)/1000,0,.06);last=t;if(rec)replay(dt);else step(dt);
   if(tour>=0&&(tt+=dt)>7){tt=0;tour++;const k=TOUR[tour];if(tour==TOUR.length-1)tour=-1;pick(k,1)}
-  if((ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+  if(!rec&&(ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)};
 hotp?.ready?hotp.ready(start):start(hotp?.data??{});

@@ -1,0 +1,62 @@
+/* ---------- playback: a recording fills S in place of step() ---------- */
+const SPEEDS=[1,10,60,600,3600];
+let playing=false,speed=600,shown='',told=-1;
+$('speed').innerHTML=SPEEDS.map(v=>`<option value="${v}">${v>1?fmt(v)+'×':'Real time'}</option>`).join('');
+const rated=()=>clamp(S.mw/288,0,1);
+/* all readings at time x. A sensor that is not in the file gets a normal value for the 3D view only, the panels then say No data */
+function setTime(x){
+ recT=clamp(x,rec.t0,rec.t1);const r={};S.no.clear();
+ for(const [k] of Object.values(COLUMNS)){const c=rec.ch[k];if(!c){S.no.add(k);continue}const q=valueAt(c,recT);r[k]=q.v;if(!q.ok)S.no.add(k)}
+ const i=find(rec.t,recT);
+ S.mw=r.mw;S.st=r.st;S.rpm=r.rpm??(on()?3000:0);S.srpm=r.srpm??(S.st>1?3000:0);S.vib=r.vib??2.1*S.rpm/3000;S.temp=r.temp??78;S.oil=r.oil??100;S.cw=r.cw??100;S.vac=r.vac??45;S.load=r.load??rated();
+ S.fuel=r.fuel??null;S.q=r.q??heat()*(1-eff()-.115);
+ S.mode=rec.gt[i];S.sm=rec.st[i];S.hot=rec.hot[i];S.alarm=S.mode=='fault';S.alarm2=S.sm=='fault';S.gap=S.no.has('mw')&&S.no.has('st');
+ S.f=12*Math.sqrt(clamp((S.vib-2.1)/13,0,1)); // makes the bearing glow as strongly as the vibration asks for
+ {const j=Math.min(i+1,rec.t.length-1),d=rec.t[j]-rec.t[i];S.mwh=lerp(rec.mwh[i],rec.mwh[j],d?(recT-rec.t[i])/d:0)}
+ // output chart: the last 6 hours, or the time since the recording started
+ histT=Math.max(rec.t0,recT-21600);hist.forEach((h,n)=>{const at=lerp(histT,recT,n/60);h[0]=valueAt(rec.ch.mw,at).v;h[1]=valueAt(rec.ch.st,at).v});
+ const n=rec.events.filter(e=>e.t<=recT).length;if(n!=told){told=n;$('log').replaceChildren();for(const e of rec.events.slice(Math.max(0,n-20),n))log(e.text,e.k,clock(e.t))}
+ const key=[S.mode,S.sm,S.hot,S.gap].join();if(key!=shown){shown=key;ui()}
+ timeline()}
+/* the next alarm, trip, stop or start, shown from a few seconds before it happens */
+const lead=()=>Math.min(3600,speed*3),nextEvent=()=>rec.events.find(e=>e.k&&e.t-lead()>recT+1e-3);
+function timeline(){
+ if(document.activeElement!=$('seek')||playing)$('seek').value=recT-rec.t0;$('seek').setAttribute('aria-valuetext',`${clock()} ${day(recT)}`);
+ const [b,s]=$('when').children;setText(b,clock());setText(s,day(recT)||'since the start');$('next').disabled=!nextEvent()}
+function setPlaying(v){playing=v;$('run').setAttribute('aria-label',v?'Pause':'Play');$('run').innerHTML=`<svg viewBox="0 0 24 24"><path d="${v?'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z':'M8 5l11 7-11 7z'}"/></svg>`}
+function replay(dt){S.t+=dt;if(!playing)return;setTime(recT+dt*speed);if(recT>=rec.t1){setPlaying(false);panels()}}
+
+/* ---------- choosing the source ---------- */
+const NORMAL={...S},about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
+const template=()=>{const a=document.createElement('a');a.href='data/example-day.csv';a.download='example-day.csv';a.textContent='Get the example file';return a};
+const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
+/* what differs between a simulation and a recording on the page. r: the recording or null, made: it is the made-up example */
+function useSource(r,made){
+ rec=r;look=-1;told=-1;shown='';S.no.clear();
+ for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(r?made?'example':'file':'sim'));
+ $('play').hidden=!r;$('loadl').hidden=$('try').hidden=!!r;
+ setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
+ setText($('foot'),(r?`${made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows are estimated from it. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
+ if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
+  const top=Math.max(450,...Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v})),pts=Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return`${i*2.5} ${(39-(valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v)/top*36).toFixed(1)}`}).join('L');
+  $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+r.events.filter(e=>e.k=='a'||e.k=='r').map(e=>`<path d="M${((e.t-r.t0)/long*1000).toFixed(1)} 0V40" stroke="${e.k=='r'?C.red:C.amber}" stroke-width="2" vector-effect="non-scaling-stroke"/>`).join('');
+  const span=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
+  about(made?['Made up, not from a real plant. A cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.',[template(),' as a pattern.']]:[`${r.name}: ${span}`,...r.notes]);
+  setPlaying(true);setTime(r.t0)}
+ else{Object.assign(S,NORMAL,{no:S.no,t:S.t,load:$('load').value/100,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});hist.forEach(h=>{h[0]=S.mw;h[1]=S.st});playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
+ ui()}
+async function openText(get,name,made){
+ try{const text=await get();useSource(readRecording(text,name),made)}
+ catch(e){if(!e.plain)console.error(e);about([e.plain?e.message:made?'The example file could not be loaded. Check the connection and try again.':'This file could not be read.',...made?[]:[[template(),' to see the columns.']]],true)}}
+/* Excel can save text as UTF-16, everything else is read as UTF-8 */
+const fileText=async f=>{if(f.size>1e8)fail('This file is larger than 100 MB. Export a shorter time.');const b=await f.arrayBuffer(),[x,y]=new Uint8Array(b);return new TextDecoder(x==255&&y==254?'utf-16le':x==254&&y==255?'utf-16be':'utf-8').decode(b)};
+document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
+ if(k=='sim'){if(rec)useSource(null);else intro()}
+ if(k=='example')openText(async()=>{const r=await fetch('data/example-day.csv');if(!r.ok)throw Error(r.status);return r.text()},'example-day.csv',true);
+ if(k=='file')$('file').click()};
+$('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openText(()=>fileText(f),f.name)};
+$('run').onclick=()=>{if(!playing&&recT>=rec.t1)setTime(rec.t0);setPlaying(!playing)};
+$('seek').oninput=e=>{setTime(rec.t0+ +e.target.value);panels()};
+$('next').onclick=()=>{const e=nextEvent();if(e){setTime(e.t-lead());panels()}};
+$('speed').onchange=e=>{speed=+e.target.value;timeline()};
+intro();
