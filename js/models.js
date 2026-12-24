@@ -3,9 +3,12 @@
    Mesh matrices are relative to the model origin. The page always works without any file in models/ */
 const glbCode='https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/';
 
-// Blender object name -> part of the gas turbine. Case, spaces, dots, underscores and .001 endings do not matter
+// Blender object names: case, spaces, dots, underscores and .001 endings do not matter
+const plainName=n=>n.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[._]\d{3}$/,'').replace(/[^a-z0-9]+/g,' ');
+
+// object name -> part of the gas turbine
 function gtPart(name){
- const s=name.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[._]\d{3}$/,'').replace(/[^a-z0-9]+/g,' '),has=r=>r.test(s);
+ const s=plainName(name),has=r=>r.test(s);
  if(has(/\bframe|\bstands?\b|\bskid/)&&!has(/generator/))return'frame';
  if(has(/\bduct/)&&has(/intake|inlet|exhaust/))return has(/exhaust/)?'exhaust':'intake';
  if(has(/exciter/))return'exciter';
@@ -15,6 +18,19 @@ function gtPart(name){
  if(has(/casing|housing/)&&has(/lower|bottom/))return'lower';
  if(has(/combust|\bcans?\b/))return has(/upper|top/)?'cansUpper':has(/lower|bottom/)?'cansLower':'cans';
  return has(/shaft|rotor|blade/)?'shaft':null}
+
+// object name -> part of the steam turbine, the same keys as its placeholders in scene.js
+function stPart(name){
+ const s=plainName(name),has=r=>r.test(s),half=has(/lower|bottom/)?'Lower':has(/upper|top/)?'Upper':'';
+ if(has(/condenser/))return'stCondenser';
+ if(has(/valve/))return'stValves';
+ if(has(/crossover/))return'stCross';
+ if(has(/exciter/))return'stExciter';
+ if(has(/\bframe|\bstands?\b|\bskid/)&&!has(/generator/))return'stFrame';
+ if(has(/bearing/)){const n=s.match(/bearings? ?0*(\d+)/);return'stBearing'+(n?n[1]:'s')}
+ if(has(/generator|\bgen\b/))return has(/rotor|shaft/)?'stGenRotor':half?'stGen'+half:null;
+ if(has(/casing|housing/)&&half)return has(/\blp\b|low pressure/)?'stLp'+half:has(/\b[hi]p\b|(high|intermediate) pressure/)?'stHp'+half:null;
+ return has(/shaft|rotor|blade/)?'stShaft':null}
 
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
@@ -35,7 +51,8 @@ async function loadModel(url,sort){
    // userData.name is the untouched Blender object name. A mesh without a known name takes the one of its parent
    let k=null,label='';for(let q=o;q&&!k;q=q.parent){const n=q.userData.name;if(n){label||=n;k=sort(n)}}
    if(!k){other.add(label);k='other'}
-   const m=o.clone(false);m.matrix.copy(o.matrixWorld);m.matrixAutoUpdate=false;(parts[k]||=[]).push(m)});
+   // an object with several materials arrives as a group of meshes that holds the custom properties
+   const m=o.clone(false),u=m.userData={};for(let q=o;q;q=q.parent)for(const n in q.userData)u[n]??=q.userData[n];m.matrix.copy(o.matrixWorld);m.matrixAutoUpdate=false;(parts[k]||=[]).push(m)});
   if(Object.keys(parts).every(k=>k=='other')){console.warn(url+' has no part names the page knows, using the placeholder shapes. Names found: '+[...other].join(', '));return null}
   if(other.size)console.warn(url+': these objects match no part name and will not move or fade: '+[...other].join(', '));
   return parts}
