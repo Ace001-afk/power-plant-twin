@@ -44,6 +44,17 @@ function hrPart(name){
  if(has(/tubes?\b|evaporator|economi|superheater|preheater/))return'hrTubes';
  return has(/pipe/)?'hrPipes':null}
 
+// object name -> part of the cooling towers and their pumps
+function ctPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/pump/)){const n=s.match(/pumps? ?0*(\d+)/);return n?n[1]=='1'?'ctPump1':'ctPump2':'ctPumpBase'}
+ if(has(/stair|ladder|platform|railing/))return'ctAccess';
+ if(has(/shell/))return has(/front/)?'ctFront':'ctShell';
+ if(has(/\bfill|spray|eliminator/))return'ctFill';
+ if(has(/column/))return'ctColumns';
+ if(has(/basin/))return'ctBasin';
+ return has(/pipe/)?'ctPipes':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();

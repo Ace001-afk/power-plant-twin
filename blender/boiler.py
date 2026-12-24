@@ -20,9 +20,6 @@ POSTS = (18.62, 21.3, 24.4, 28.45, 32.15, 34.48)  # columns stand between the tu
 STACK, SR = 38.7, 1.9
 PAINT = material('Casing paint', '8c98a5', .35, .46)
 LINER = material('Casing liner', '8e8a84', .8, .42)
-CLAD = material('Insulation cladding', 'b3bbc3', .88, .38)
-GRATE = material('Grating', '39424b', .6, .55)
-SIGN = material('Sign', 'dfe5ea', .1, .6)
 
 # name, first and last row, colour from hot to cold. The page lets materials called "... tubes" glow with the heat
 BANKS = [('Superheater', 19.4, 20.7, 5, 'e8743a'), ('High pressure evaporator', 21.95, 23.9, 7, 'dc6448'), ('Hot economiser', 24.95, 25.9, 4, 'c25d74'),
@@ -40,28 +37,7 @@ def slab(p, us, vs, t, mat, M, back=None):
         if back not in p.mats: p.mats.append(back)
         e = len(p.m) - len(rim); p.m[e - (n - 1) * (m - 1) * 2:e - (n - 1) * (m - 1)] = [p.mats.index(back)] * ((n - 1) * (m - 1))
 def near(ps, a, b, d=.22): return sorted({round(v, 3) for q in ps for v in (q - d, q, q + d) if a < v < b} | {a, b})
-def hbeam(p, a, b, w, mat=FRAME, t=.035, turn=0):
-    """H section between two points"""
-    a, b = Vector(a), Vector(b); d = b - a; M = Matrix.Translation(a) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4() @ Matrix.Rotation(turn, 4, 'Z'); l = d.length
-    for s in (-1, 1): p.box((0, s * (w / 2 - t / 2), l / 2), (w, t, l), mat, 0, M)
-    p.box((0, 0, l / 2), (t, w - 2 * t, l), mat, 0, M)
-def rail(p, pts, h=1.08):
-    """handrail along points on a platform"""
-    P = [Vector(q) for q in pts]
-    for k in (.55, h): p.pipe([q + Vector((0, 0, k)) for q in P], .026, FUEL if k == h else FRAME, .1, 5, steps=2)
-    for a, b in zip(P, P[1:]):
-        n = max(1, round((b - a).length / 1.7))
-        for i in range(n + (b == P[-1])): q = a.lerp(b, i / n); p.rod(q, q + Vector((0, 0, h)), .026, FRAME, 5)
-def label(p, text, size, M, mat=SIGN):
-    import bmesh
-    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.size = size; c.extrude = .008; c.align_x = c.align_y = 'CENTER'; c.resolution_u = 2
-    o = bpy.data.objects.new('t', c); bpy.context.collection.objects.link(o)
-    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
-    p.add([tuple(v.co) for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces], mat, M); bm.free(); bpy.data.objects.remove(o)
-FRONT = lambda x, y, z: Matrix(((1, 0, 0, x), (0, 0, -1, y), (0, 1, 0, z), (0, 0, 0, 1)))  # flat drawing that faces the camera
-UP = lambda x, y, z=0: Matrix.Translation((x, y, z)) @ Matrix.Rotation(-pi / 2, 4, 'Y')     # turned bodies that stand upright
 ALONG = lambda x, z: Matrix.Translation((x, 0, z)) @ Matrix.Rotation(pi / 2, 4, 'Z')        # turned bodies that lie across the boiler
-def dished(l, r, d, n=6): return [(-l / 2 + d - d * cos(pi / 2 * i / n), max(.02, r * sin(pi / 2 * i / n))) for i in range(n + 1)] + [(lerp(d - l / 2, l / 2 - d, i / 14), r) for i in range(1, 14)] + [(l / 2 - d + d * sin(pi / 2 * i / n), max(.02, r * cos(pi / 2 * i / n))) for i in range(n + 1)]
 
 # ---------- casing ----------
 RIBS = [X0 + .06 + i * (X1 - X0 - .12) / 15 for i in range(16)]

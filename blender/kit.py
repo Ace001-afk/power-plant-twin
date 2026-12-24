@@ -45,6 +45,9 @@ VANE = material('Stator vanes', '93a0ac', .92, .32)
 HOT = material('Hot blades', 'd18a4a', .8, .35)
 HOTV = material('Hot vanes', 'b07a4c', .85, .38)
 CABLE = material('Cable', '1d2126', .1, .6)
+CLAD = material('Insulation cladding', 'b3bbc3', .88, .38)
+GRATE = material('Grating', '39424b', .6, .55)
+SIGN = material('Sign', 'dfe5ea', .1, .6)
 
 # ---------- mesh collector ----------
 class Part:
@@ -362,11 +365,35 @@ def stand(p, x, Z):
         for y in (-.88, .88): p.bolt((x + s * .4, y, Z + .12), (0, 0, 1), .035, .06)
     p.box((x, -.93, -.8), (.3, .16, .34), FRAME, .02); p.rod((x, -1.0, -.8), (x, -1.03, -.8), .09, BRIGHT, 16)
 
+# ---------- steel frames, handrails, signs, vessels ----------
+def hbeam(p, a, b, w, mat=FRAME, t=.035, turn=0):
+    """H section between two points"""
+    a, b = Vector(a), Vector(b); d = b - a; M = Matrix.Translation(a) @ Vector((0, 0, 1)).rotation_difference(d).to_matrix().to_4x4() @ Matrix.Rotation(turn, 4, 'Z'); l = d.length
+    for s in (-1, 1): p.box((0, s * (w / 2 - t / 2), l / 2), (w, t, l), mat, 0, M)
+    p.box((0, 0, l / 2), (t, w - 2 * t, l), mat, 0, M)
+def rail(p, pts, h=1.08):
+    """handrail along points on a platform"""
+    P = [Vector(q) for q in pts]
+    for k in (.55, h): p.pipe([q + Vector((0, 0, k)) for q in P], .026, FUEL if k == h else FRAME, .1, 5, steps=2)
+    for a, b in zip(P, P[1:]):
+        n = max(1, round((b - a).length / 1.7))
+        for i in range(n + (b == P[-1])): q = a.lerp(b, i / n); p.rod(q, q + Vector((0, 0, h)), .026, FRAME, 5)
+def label(p, text, size, M, mat=SIGN):
+    import bmesh
+    c = bpy.data.curves.new('t', 'FONT'); c.body = text; c.size = size; c.extrude = .008; c.align_x = c.align_y = 'CENTER'; c.resolution_u = 2
+    o = bpy.data.objects.new('t', c); bpy.context.collection.objects.link(o)
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
+    p.add([tuple(v.co) for v in bm.verts], [tuple(v.index for v in f.verts) for f in bm.faces], mat, M); bm.free(); bpy.data.objects.remove(o)
+FRONT = lambda x, y, z: Matrix(((1, 0, 0, x), (0, 0, -1, y), (0, 1, 0, z), (0, 0, 0, 1)))  # flat drawing that faces the camera
+UP = lambda x, y, z=0: Matrix.Translation((x, y, z)) @ Matrix.Rotation(-pi / 2, 4, 'Y')     # turned bodies that stand upright
+def dished(l, r, d, n=6): return [(-l / 2 + d - d * cos(pi / 2 * i / n), max(.02, r * sin(pi / 2 * i / n))) for i in range(n + 1)] + [(lerp(d - l / 2, l / 2 - d, i / 14), r) for i in range(1, 14)] + [(l / 2 - d + d * sin(pi / 2 * i / n), max(.02, r * cos(pi / 2 * i / n))) for i in range(n + 1)]
+
 # ---------- shading baked into vertex colours, then export ----------
 def group(o): return o.parent.name if o.parent else o.name.removesuffix(' bolts')
-def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q)):
+def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q), tint=None):
     """writes models/<name>.glb and blender/<name>.blend
-    reach: how far shading looks for neighbours, in m. shades(o, q): does object q darken o. Parts that come apart should not"""
+    reach: how far shading looks for neighbours, in m. shades(o, q): does object q darken o. Parts that come apart should not
+    tint(o, point): extra shade for a vertex, 1 = none"""
     objs = [o for o in bpy.data.objects if o.type == 'MESH']
     if not FAST:
         sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = 48
@@ -379,7 +406,9 @@ def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q)):
             for q in objs: q.hide_render = not shades(o, q)
             o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='AO')
             n = len(o.data.vertices); c = np.empty(n * 4, np.float32); a.data.foreach_get('color', c); c = c.reshape(-1, 4)
-            c[:, :3] = .42 + .58 * np.clip(c[:, :3], 0, 1) ** .8; c[:, 3] = 1; a.data.foreach_set('color', c.ravel())
+            c[:, :3] = .42 + .58 * np.clip(c[:, :3], 0, 1) ** .8; c[:, 3] = 1
+            if tint: c[:, :3] = np.clip(c[:, :3] * np.array([tint(o, v.co) for v in o.data.vertices], np.float32)[:, None], 0, 1)
+            a.data.foreach_set('color', c.ravel())
         for q in objs: q.hide_render = False
         bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, 'blender', name + '.blend'), compress=True)
     bpy.ops.export_scene.gltf(filepath=os.path.join(ROOT, 'models', name + '.glb'), export_format='GLB', export_yup=True, export_apply=True,

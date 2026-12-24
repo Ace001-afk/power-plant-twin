@@ -5,10 +5,11 @@
   "description": "Interactive 3D digital twin demo of a combined cycle gas power plant",
   "scripts": {
     "start": "npx --yes serve -l 5173 .",
-    "model": "npm run model:gas && npm run model:steam && npm run model:boiler",
+    "model": "npm run model:gas && npm run model:steam && npm run model:boiler && npm run model:cooling",
     "model:gas": "blender -b -P blender/gas-turbine.py && npx --yes @gltf-transform/cli@4.5.1 meshopt models/gas-turbine.glb models/gas-turbine.glb --level medium",
     "model:steam": "blender -b -P blender/steam-turbine.py && npx --yes @gltf-transform/cli@4.5.1 meshopt models/steam-turbine.glb models/steam-turbine.glb --level medium",
     "model:boiler": "blender -b -P blender/boiler.py && npx --yes @gltf-transform/cli@4.5.1 meshopt models/boiler.glb models/boiler.glb --level medium",
+    "model:cooling": "blender -b -P blender/cooling-towers.py && npx --yes @gltf-transform/cli@4.5.1 meshopt models/cooling-towers.glb models/cooling-towers.glb --level medium",
     "check": "for f in js/*.js js/*.mjs; do node --check $f || exit 1; done"
   }
 }
