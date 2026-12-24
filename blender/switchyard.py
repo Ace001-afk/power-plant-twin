@@ -29,15 +29,11 @@ LIT = material('Lit window', 'ffce85', 0, .6)
 n_ = LIT.node_tree.nodes['Principled BSDF']; n_.inputs['Emission Color'].default_value = (1, .62, .24, 1); n_.inputs['Emission Strength'].default_value = .9
 
 # ---------- shapes used more than once ----------
-def ring(z, hx, hy, r=.12, n=3):
-    """rounded rectangle at height z"""
-    return [(sx * (hx - r) + r * cos(a), sy * (hy - r) + r * sin(a), z) for sx, sy, k in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in [(k + i / n) * pi / 2 for i in range(n + 1)]]
 def insulator(core, shed, M, l, r0, r1, n, metal, seg=15, cap=STEEL):
     """porcelain body with n sheds between two metal caps. M maps the X axis to its direction"""
     core.solid([(0, r0), (l, r0)], PORC, 10, M); g = (l - .16) / n
     shed.solid([q for i in range(n) for z in [.08 + i * g] for q in ((z, r0 * 1.02), (z + g * .16, r1 if i % 2 else r1 * .84), (z + g * .62, r0 * 1.02))], PORC, seg, M)
     for z in (-.02, l - .05): metal.solid([(z, r0 * 1.35), (z + .07, r0 * 1.35)], cap, 12, M)
-def torus(p, x, y, z, R, r, mat, n=20, seg=6): p.pipe([(x + R * cos(i / n * TAU), y + R * sin(i / n * TAU), z) for i in range(n)], r, mat, 0, seg, True)
 def strut(p, a, b, r, mat=ZINC, seg=3): p.rod(a, b, r, mat, seg)
 def tower(p, g, A, B, levels, r, rb, cross=True):
     """steel lattice: four posts from quad A to quad B go to p, the bracing goes to g. levels: 0..1 along the way"""
@@ -51,14 +47,6 @@ def tower(p, g, A, B, levels, r, rb, cross=True):
 def quad(x, y, z, hx, hy): return [(x - hx, y - hy, z), (x + hx, y - hy, z), (x + hx, y + hy, z), (x - hx, y + hy, z)]
 FEET = [] # every foundation becomes part of the ground, one object is faster to draw than many
 def footing(x, y, w=.8, d=.8, h=.22): FEET.append((x, y, w, d, h))
-def sign(p, text, x, y, z, w, h, size):
-    """board that faces the camera"""
-    p.box((x, y, z), (w, .04, h), DARK, .01); label(p, text, size, FRONT(x, y - .022, z - .01))
-def cabinet(p, d, x, y, z, w, t, h, doors=1, mat=GEN, front=-1):
-    p.box((x, y, z + h / 2), (w, t, h), mat, .025); p.box((x, y, z + h + .03), (w + .1, t + .1, .06), DARK, .015)
-    for i in range(doors):
-        u = w / doors; c = x - w / 2 + u * (i + .5); d.box((c, y + front * t / 2, z + h * .5), (u - .06, .03, h - .14), mat, .01)
-        d.box((c + u * .32, y + front * (t / 2 + .025), z + h * .5), (.035, .04, .16), BRIGHT, .005); d.box((c, y + front * (t / 2 + .016), z + h * .82), (u * .5, .012, h * .1), DARK, 0)
 
 # ---------- transformers ----------
 root = empty('Transformer 1'); N = root.name
@@ -289,15 +277,9 @@ for text, y in (('Gas turbine transformer', 0), ('Steam turbine transformer', 26
 d.build()
 
 # ---------- fence with a gate to the road ----------
-p = Part('Yard fence', outline=False, small=2); d = Part('Yard fence pales', outline=False, small=7); HF = 2.1
-def fence(a, b_):
-    a, b_ = Vector((*a, 0)), Vector((*b_, 0)); l = (b_ - a).length; n = max(1, round(l / 2.8)); al = abs(b_.x - a.x) > abs(b_.y - a.y)
-    for i in range(n + 1): q = a.lerp(b_, i / n); p.box((q.x, q.y, HF / 2 + .05), (.09, .09, HF + .1), FRAME, 0)
-    for z in (.35, HF - .35): q = (a + b_) / 2; p.box((q.x, q.y, z), (l, .04, .06) if al else (.04, l, .06), FRAME, 0)
-    m = round(l / .28)
-    for i in range(m): q = a.lerp(b_, (i + .5) / m); d.box((q.x, q.y, HF / 2 + .06), (.07, .018, HF) if al else (.018, .07, HF), ZINC, 0)
+p = Part('Yard fence', outline=False, small=2); d = Part('Yard fence pales', outline=False, small=7)
 e = .12; XA, XB, YA, YB = XA + e, XB - e, YA + e, YB - e; G0, G1 = GY - 1.9, GY + 1.9
-fence((XA, YA), (XB, YA)); fence((XA, YB), (XB, YB)); fence((XA, YA), (XA, YB)); fence((XB, YA), (XB, G0)); fence((XB, G1), (XB, YB))
+for a, b_ in (((XA, YA), (XB, YA)), ((XA, YB), (XB, YB)), ((XA, YA), (XA, YB)), ((XB, YA), (XB, G0)), ((XB, G1), (XB, YB))): fence(p, d, a, b_, ZINC)
 for y, k in ((G0, 1), (G1, -1)): # gate with two leaves
     p.box((XB, y, 1.25), (.16, .16, 2.5), FRAME, .01)
     for z in (.3, 1.15, 2.0): p.box((XB, y + k * .97, z), (.05, 1.78, .06), FRAME, 0)

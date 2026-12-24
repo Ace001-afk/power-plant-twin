@@ -69,6 +69,18 @@ function ydPart(name){
  if(has(/fence|gate\b/))return'ydFence';
  return has(/ground|trench|\bsigns?\b/)?'ydGround':null}
 
+// object name -> part of the gas supply
+function gsPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/fence|gate\b/))return'gsFence';
+ if(has(/ground|\bsigns?\b/))return'gsGround';
+ if(has(/house/))return'gsHouse';
+ if(has(/filter/))return has(/shell/)?'gsVessels':'gsFilters';
+ if(has(/heater/))return has(/shell/)?'gsShell':'gsHeater';
+ if(has(/meter/))return'gsMeters';
+ if(has(/vent|drain|tank/))return'gsVent';
+ return has(/valve|regulator|pipe|skid/)?'gsLines':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();

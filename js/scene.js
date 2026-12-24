@@ -61,7 +61,7 @@ const sA=skin(['gt','st'],.34),sB=skin(['st'],.34);
 hall(-18,9.6,-8.4,9,13,sA,['gt','st']);hall(-19,15,-33.5,-18.5,13,sB,['st']);
 // air filter house behind the gas turbine hall
 box(8,5,3.6,-1.3,6.6,-11,M.mid);for(let i=0;i<8;i++)box(8.1,.09,3.7,-1.3,6.9+i*.58,-11,M.dark,false);for(const x of [-4.8,2.2])for(const z of [-9.7,-12.3])box(.35,6.6,.35,x,0,z,M.mid);
-// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct, of the switchyard with yd
+// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct, of the switchyard with yd, of the gas supply with gs
 const ph={exhaust:[],frame:[]},part=(k,p)=>{const g=new T.Group();p.add(g);(ph[k]||=[]).push(g);return g};
 // ---- heat recovery boiler and stack
 const hot2=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t);
@@ -145,11 +145,13 @@ const pulse=add(new T.RingGeometry(.93,1,64).rotateX(-Math.PI/2),new T.MeshBasic
 // pipes with moving flow
 const dash=(()=>{const k=document.createElement('canvas');k.width=64;k.height=4;const g=k.getContext('2d'),q=g.createLinearGradient(0,0,64,0);q.addColorStop(0,'#333');q.addColorStop(.55,'#444');q.addColorStop(.9,'#fff');q.addColorStop(1,'#333');g.fillStyle=q;g.fillRect(0,0,64,4);return k})();
 const flows=[];
-const pipe=(pts,c,r,kind)=>{const cp=new T.CurvePath(),v=pts.map(p=>new T.Vector3(...p)),b=Math.max(.4,r*1.5);let a=v[0];
- for(let i=1;i<v.length;i++){if(i==v.length-1){cp.add(new T.LineCurve3(a,v[i]));break}const d0=v[i].clone().sub(v[i-1]).normalize(),d1=v[i+1].clone().sub(v[i]).normalize(),p=v[i].clone().addScaledVector(d0,-b),q=v[i].clone().addScaledVector(d1,b);cp.add(new T.LineCurve3(a,p));cp.add(new T.QuadraticBezierCurve3(p,v[i],q));a=q}
+// straight lines and bends through points
+const route=(pts,b)=>{const v=pts.map(p=>new T.Vector3(...p)),o=[];let a=v[0];
+ for(let i=1;i<v.length;i++){if(i==v.length-1){o.push(new T.LineCurve3(a,v[i]));break}const d0=v[i].clone().sub(v[i-1]),d1=v[i+1].clone().sub(v[i]),k=Math.min(b,d0.length()/2,d1.length()/2),p=v[i].clone().addScaledVector(d0.normalize(),-k),q=v[i].clone().addScaledVector(d1.normalize(),k);if(p.distanceTo(a)>1e-4)o.push(new T.LineCurve3(a,p));o.push(new T.QuadraticBezierCurve3(p,v[i],q));a=q}
+ return o};
+const pipe=(pts,c,r,kind)=>{const cp=new T.CurvePath();cp.curves=route(pts,Math.max(.4,r*1.5));
  const L=cp.getLength(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;t.repeat.x=Math.round(L/1.3);const m=new T.MeshBasicMaterial({map:t,color:c});
  add(new T.TubeGeometry(cp,Math.round(L*7),r,r>.5?20:12),m);flows.push([t,m,new T.Color(c),kind])};
-pipe([[21,.75,24.5],[3.2,.75,24.5],[3.2,.75,4.6],[2.75,.75,4.6],[2.75,3,4.6],[2.75,3,2.9]],C.amber,.2,'fuel');
 pipe([[-14,.75,5.2],[-3.05,.75,5.2],[-3.05,.75,2.4],[-3.05,2.2,2.4],[-3.05,2.2,.8]],C.teal,.085,'oil');
 pipe([[-15,.75,4.7],[-9.95,.75,4.7],[-9.95,2.2,4.7],[-9.95,2.2,.8]],C.teal,.085,'oil');
 for(const [z,x] of [[4.4,-7.6],[4.9,-5.6]])pipe([[x,.75,12.4],[x,.75,3],[x,1.6,3],[x,1.6,1.4]],C.blue,.13,'water');
@@ -218,9 +220,9 @@ tagged('ydBus',()=>{for(const o of PH3)lie(.07,33.4,YBUS+o/2,YHB,-13.5,'z',M.sha
 tagged('ydStation',()=>{box(3,.2,3.5,-40,0,-13.5,M.conc);box(1.6,1.6,2.3,-40,.2,-13.5,M.steel);for(const q of [-.65,0,.65])cyl(.1,1.3,-40.25,1.8,-13.5+q,cer);box(2.8,1.9,1.1,-40,.1,-10.15,M.mid)});
 tagged('ydHouse',()=>{box(4.6,3.3,6.4,-52,0,-13.5,M.block);box(5.1,.2,6.9,-52,3.3,-13.5,M.dark)});
 tagged('ydFence',()=>{for(const y of [.1,1.2,2.1])for(const [x,z,q,w] of [[-56.8,9.3,-34.3,9.3],[-56.8,-35.3,-34.3,-35.3],[-56.8,9.3,-56.8,-35.3],[-34.3,4.5,-34.3,-35.3]])seg(x,y,z,q,y,w)});
-// live wires. Lines of one kind are drawn together, with light that runs on from curve to curve
-const V=(...p)=>new T.Vector3(...p),lines={},wire=(kind,r,...cs)=>{let l=0;const w=lines[kind]||={p:[],u:[],i:[]};
- for(const c of cs){const g=new T.TubeGeometry(c,c.isLineCurve3?1:20,r,6),L=c.getLength(),n=w.p.length/3,u=g.attributes.uv;for(let i=0;i<u.count;i++)w.u.push((l+u.getX(i)*L)/5,u.getY(i));w.p.push(...g.attributes.position.array);for(const i of g.index.array)w.i.push(i+n);l+=L}};
+// live wires and gas pipes. Lines of one kind are drawn together, with light that runs on from curve to curve
+const V=(...p)=>new T.Vector3(...p),lines={},wire=(kind,r,...cs)=>{let l=0;const w=lines[kind]||={p:[],u:[],i:[]},gas=kind=='fuel';
+ for(const c of cs){const g=new T.TubeGeometry(c,c.isLineCurve3?1:gas?6:20,r,gas?14:6),L=c.getLength(),n=w.p.length/3,u=g.attributes.uv;for(let i=0;i<u.count;i++)w.u.push((l+u.getX(i)*L)/(gas?1.3:5),u.getY(i));w.p.push(...g.attributes.position.array);for(const i of g.index.array)w.i.push(i+n);l+=L}};
 const line=(a,b)=>new T.LineCurve3(V(...a),V(...b)),hang=(a,b,sag)=>new T.QuadraticBezierCurve3(V(...a),V((a[0]+b[0])/2,(a[1]+b[1])/2-sag*2,(a[2]+b[2])/2),V(...b)),bend=(a,m,b)=>new T.QuadraticBezierCurve3(V(...a),V(...m),V(...b));
 const pylonX=[-72,-112,-156];
 YB.forEach((z,i)=>PH3.forEach((o,j)=>{const q=z+o,b=YBUS-o/2,kind=i?'p2':'p1',a=[YIN+1.55,8.7,q],e=[YOUT-1.55,8.7,q],zp=z+o/3*4.9; // each phase has its own bus tube
@@ -228,18 +230,32 @@ YB.forEach((z,i)=>PH3.forEach((o,j)=>{const q=z+o,b=YBUS-o/2,kind=i?'p2':'p1',a=
  wire('p',.05,line([b,YH,q],[YOUT+1.2,YH,q]),bend([YOUT+1.2,YH,q],[YOUT-1.2,5,q],e));wire('p',.05,line([b,YH,q],[b,YHB,q]));
  wire('p',.08,hang(e,[pylonX[0],17,zp],1),hang([pylonX[0],17,zp],[pylonX[1],17,zp],2.2),hang([pylonX[1],17,zp],[pylonX[2],17,zp],2.4));
  if(!i){wire('p',.085,line([b,YHB,q],[b,YHB,YB[1]+o]));wire('p',.035,hang([b,YHB,-13.5+o/2],[-40.25,3.2,-13.5+o/3*.65],.35))}}));
-for(const k in lines){const w=lines[k],g=new T.BufferGeometry(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(w.u,2));g.setIndex(w.i);const m=new T.MeshBasicMaterial({map:t,color:C.power});sc.add(new T.Mesh(g,m));flows.push([t,m,new T.Color(C.power),k])}
 const pylon=(x,z)=>{const h=23.4;for(const a of [-1,1])for(const b of [-1,1]){beam([x+a*2.5,0,z+b*2.5],[x+a*.5,18.8,z+b*.5],.2);beam([x+a*.5,18.8,z+b*.5],[x,h,z],.14)}
  for(let i=0;i<5;i++){const y=i*3.4,w=2.5-i*.36,y2=y+3.4,w2=w-.36;for(const s of [-1,1]){seg(x-w,y,z+s*w,x+w2,y2,z+s*w2);seg(x+w,y,z+s*w,x-w2,y2,z+s*w2);seg(x+s*w,y,z-w,x+s*w2,y2,z+w2);seg(x+s*w,y,z+w,x+s*w2,y2,z-w2)}}
  box(.5,.5,11,x,18.8,z,M.mid);for(const o of [-4.9,0,4.9])cyl(.1,1.7,x,17.1,z+o,cer)};
 tagged('ydPylon',()=>{for(const z of YB)for(const x of pylonX)pylon(x,z)});
-// ---- gas receiving station
-flat(24,15,27,27,.02,road);
-for(const z of [23,25.8]){lie(.85,6,30,1.7,z,'x',M.steel);for(const x of [28,32])box(.4,1,1.2,x,0,z,M.mid,false)}
-for(let i=0;i<4;i++){cyl(.62,3.4,21.5+i*2,.7,30.5,M.steel);cyl(.72,.2,21.5+i*2,2.2,30.5,M.dark)}
-box(4.4,2.8,3.4,34,0,31,M.mid);cyl(.12,9,37.4,0,24,M.steel);
-pipe([[60,.6,33.4],[29.5,.6,33.4],[20,.6,33.4],[20,1.6,30.5],[27.5,1.6,30.5],[27.5,1.6,27.4],[34,1.6,27.4],[34,1.7,25.8],[33,1.7,25.8]],C.amber,.22,'fuel');
-pipe([[27,1.7,25.8],[24,1.7,25.8],[24,.75,24.5],[21,.75,24.5]],C.amber,.22,'fuel');
+// ---- gas supply: pipeline inlet, two filters, two meters, heater, three pressure control lines, pipe to the gas turbine. Gas flows from right to left
+const GY=1.2,two=[28.3,30.7],three=[27.8,29.5,31.2],gas=(r,...p)=>wire('fuel',r,...route(p,.4)); // height of the pipes, their lines
+part('gsGround',sc).add(flat(25,14.6,27.1,29.1,.02,road));tagged('gsGround',()=>{for(const z of [21.6,13.6])box(1.4,.14,1.4,2.75,0,z,M.conc)});
+tagged('gsVessels',()=>{for(const z of two){cyl(.66,2.7,33.9,.75,z);cyl(.73,.3,33.9,3.4,z,M.dark)}});
+tagged('gsFilters',()=>{for(const z of two){box(1.7,.22,1.7,33.9,0,z,M.conc);cyl(.6,.6,33.9,.2,z,M.mid);lie(.17,.5,34.7,GY,z,'x');lie(.17,.5,33.1,2.2,z,'x')}
+ box(1.2,.1,5.2,32.36,2.7,29.5,M.dark);for(const x of [31.85,32.9])for(const z of [27,32])box(.1,2.6,.1,x,0,z,M.mid)});
+tagged('gsMeters',()=>{for(const z of two){lie(.23,.8,30.42,GY,z,'x');box(.42,.3,.24,30.42,1.65,z,M.dark)}});
+tagged('gsShell',()=>lie(1.2,6.4,25.2,1.8,28.3,'z'));
+tagged('gsHeater',()=>{for(const z of [26.4,30])box(2.1,.9,.3,25.2,.1,z,M.dark);cyl(.19,3.8,24.78,2.8,25.5);lie(.32,1.7,25.45,3.75,28.2,'z');box(1,1,1.3,25.62,.6,24.4,M.mid)});
+tagged('gsLines',()=>{const at=(x,z,q=.28)=>{lie(q,.3,x,GY,z,'x');cyl(.05,.5,x,GY,z,M.mid);box(.12,GY,.12,x+.45,0,z,M.mid,false)};
+ at(37.05,29.5,.4);box(1.4,.34,.34,37.05,1.8,29.5,M.mid);for(const z of two)for(const x of [31.75,29.2])at(x,z);for(const z of three){for(const x of [21.5,20.52,17.64])at(x,z);for(const x of [19.56,18.6]){at(x,z,.32);cyl(.4,.16,x,1.82,z,M.mid)}}
+ lie(.4,.3,16.9,GY,25.75,'z');box(.34,.34,1.4,16.9,1.8,25.75,M.mid);for(const [x,z,l] of [[35.7,29.5,.8],[28.4,30.7,.6],[22.3,31.2,.6],[22.3,29.5,.6],[16.9,31.2,.6],[16.9,29.5,.6],[16.9,27.8,.6]])lie(.23,l,x,GY,z,'z')});
+tagged('gsVent',()=>{cyl(.11,9.2,38.4,.3,23.4);lie(.45,2.2,34.3,.98,25,'x');for(const x of [33.6,35])box(.14,.5,.7,x,.1,25,M.mid)});
+tagged('gsHouse',()=>{box(4,2.5,2.4,30,.2,23.9,M.block);box(4.4,.14,2.9,30,2.7,23.9,M.dark)});
+tagged('gsFence',()=>{for(const y of [.1,1,1.9])for(const [x,z,q,w] of [[14.7,36.3,39.5,36.3],[14.7,21.9,14.7,36.3],[39.5,21.9,39.5,36.3],[14.7,21.9,18.5,21.9],[22.7,21.9,39.5,21.9]])seg(x,y,z,q,y,w)});
+gas(.2,[38.4,-.6,29.5],[38.4,GY,29.5],[35.7,GY,29.5]);
+for(const z of two){gas(.14,[35.7,GY,29.5],[35.7,GY,z],[34.3,GY,z]);gas(.14,[33.5,2.2,z],[32.5,2.2,z],[32.5,GY,z],[28.4,GY,z],...z==two[0]?[[28.4,GY,33],[25.85,GY,33],[25.85,2,33],[25.85,2,31.3]]:[])}
+// the coil inside the heater, seen with X-ray
+gas(.09,[25.85,2,31.4],...[25.85,25.42,24.98,24.55].flatMap((x,i)=>{const y=[2,2.45],q=i%2,far=[[x,y[q],25.7],[x,y[1-q],25.7]];return i?[[x,y[q],31],...far,...i<3?[[x,y[1-q],31]]:[]]:[...far,[x,y[1],31]]}),[24.55,2,31.4]);
+gas(.14,[24.55,2,31.3],[24.55,2,33],[24.55,GY,33],[22.3,GY,33],[22.3,GY,27.8],[16.9,GY,27.8]);for(const z of three.slice(1))gas(.14,[22.3,GY,z],[16.9,GY,z]);
+gas(.2,[16.9,GY,31.2],[16.9,GY,24.4],[16.9,.4,24.4],[2.75,.4,24.4],[2.75,.4,21.6],[2.75,-.6,21.6]);gas(.2,[2.75,-.6,13.6],[2.75,.4,13.6],[2.75,.4,4.6],[2.75,3,4.6],[2.75,3,2.9]); // under the road
+for(const k in lines){const w=lines[k],g=new T.BufferGeometry(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(w.u,2));g.setIndex(w.i);const c=k=='fuel'?C.amber:C.power,m=new T.MeshBasicMaterial({map:t,color:c});sc.add(new T.Mesh(g,m));flows.push([t,m,new T.Color(c),k])}
 // ---- water treatment and reservoir
 const water=glowLine('#2f8fd6',.8);
 for(const [x,z] of [[52,3],[62,3]]){cyl(4,1.8,x,0,z,M.conc);const w=new T.Mesh(new T.CircleGeometry(3.7,40).rotateX(-Math.PI/2),water);w.position.set(x,1.83,z);sc.add(w);box(8,.14,.6,x,2.2,z,M.steel);cyl(.4,1,x,1.8,z,M.mid)}
@@ -256,7 +272,7 @@ const win=new T.MeshBasicMaterial({color:'#ffce85'}),win2=new T.MeshBasicMateria
 box(16,3.4,8,-7,0,26,M.block);box(11,3,6.4,-8.5,3.4,26,M.mid);box(4,1,3,-10,6.4,26,M.dark);for(let i=0;i<10;i++)box(1.15,1.3,.08,-13.9+i*1.53,1.1,30.02,i%4==1?M.dark:win,false);for(let i=0;i<8;i++)box(1.2,1.4,.08,-13.2+i*1.33,4.1,29.22,win2,false);
 box(13,5,9,62,0,28,M.block);
 box(9,5.4,7,-38,0,29,M.block);for(let i=0;i<3;i++)box(2.1,3.2,.08,-40.8+i*2.8,0,32.52,M.mid);for(let i=0;i<5;i++)box(1,.7,.08,-41.4+i*1.7,4,32.53,win,false);
-for(let i=0;i<7;i++)if(i!=3)box(1,.9,2,5+i*1.9,.1,34,i%3?M.dark:M.steel);
+for(let i=0;i<7;i++)if(i!=3)box(1,.9,2,1.6+i*1.9,.1,34,i%3?M.dark:M.steel);
 // ---- draw the collected parts
 for(const [g,m,a,k] of bins.values()){if(k)ph[k]||=[];const im=new T.InstancedMesh(g,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));const see=!ghosts.some(q=>q.m==m&&q.base<1);im.castShadow=im.receiveShadow=see&&m!=win&&m!=win2;im.renderOrder=see?0:2;im.frustumCulled=false;sc.add(im);if(k)ph[k].push(im)}
 for(const k in lns){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lns[k],3));const o=new T.LineSegments(g,lineM);sc.add(o);if(k)(ph[k]||=[]).push(o)}
@@ -321,11 +337,18 @@ const useTowers=parts=>{
 const useYard=parts=>{
  const {place,shell}=kit();for(const k in parts){drop(k);for(const o of parts[k])if(k=='ydTank'&&!o.userData.inside)shell(o,sc,XT);else place(o,sc)}
  R.shadowMap.needsUpdate=true};
+// gas supply: filters and heater fade with X-ray. The fire tube in the heater glows with the load
+const useGas=parts=>{
+ const {own,place,shell}=kit();for(const k in parts){drop(k);for(const o of parts[k]){
+  if(/^fire tube/i.test(o.material.name)){const m=o.material=own(o.material,'hot');if(m.emissive&&!hotM.includes(m)){m.emissive.set('#ff5a14');hotM.push(m)}}
+  if(k=='gsVessels')shell(o,sc,XB);else if(k=='gsShell')shell(o,sc,XA);else place(o,sc)}}
+ R.shadowMap.needsUpdate=true};
 loadModel('models/gas-turbine.glb',gtPart).then(p=>p&&useModel(p));
 loadModel('models/steam-turbine.glb',stPart).then(p=>p&&useSteam(p));
 loadModel('models/boiler.glb',hrPart).then(p=>p&&useBoiler(p));
 loadModel('models/cooling-towers.glb',ctPart).then(p=>p&&useTowers(p));
 loadModel('models/switchyard.glb',ydPart).then(p=>p&&useYard(p));
+loadModel('models/gas-supply.glb',gsPart).then(p=>p&&useGas(p));
 // gas path particles
 const N=1100,pos=new Float32Array(N*3),col=new Float32Array(N*3),pt=Array.from({length:N},()=>({x:lerp(-.5,10,rnd()),a:rnd()*6.283,r:rnd()}));
 const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
@@ -337,7 +360,7 @@ const cs=['#4fa8ea','#41d9b5','#ffc05a','#ff6a2a','#c9502e'].map(c=>new T.Color(
 const cur={t:new T.Vector3(8,5,-17),r:150,th:.75,ph:.95},want={t:cur.t.clone(),r:118,th:.5,ph:1.03};let auto=!calm,W=0,H=0,fit=1;
 view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.ph=ph;auto=!calm&&k=='all';aim()};
 // shadows: sharp when inside a hall, wide for the site
-const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],site:[6,-18,88,5]}; // x, z, half width, light distance
+const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],gas:[27,29,15,1.5],site:[6,-18,88,5]}; // x, z, half width, light distance
 let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);key.position.copy(key.target.position).add(new T.Vector3(9,20,13).multiplyScalar(f));c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
 let side=0; // width covered by the columns at each side
 const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;const usable=(W-side*2)/H;

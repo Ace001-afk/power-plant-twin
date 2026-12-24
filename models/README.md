@@ -1,10 +1,10 @@
 # Models
 
-Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb` and `switchyard.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
+Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb`, `switchyard.glb` and `gas-supply.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
 
 Each file is built by the script with the same name in `blender/`. To change a model, do one of these:
 
-- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling` or `npm run model:yard` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
+- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard` or `npm run model:supply` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
 - Open the `.blend` file in Blender, edit it and export with the settings below. Running the script later overwrites such edits.
 
 ## Object names in `gas-turbine.glb`
@@ -78,6 +78,18 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - The page adds the live wires. They get darker when their turbine makes less power.
 - The bays, gantries, pylons and transformers are copies that share one mesh, so a change to one changes all of them.
 
+## Object names in `gas-supply.glb`
+
+| Object name | X-ray |
+|---|---|
+| `Gas filter shells`, `Gas heater shell` | fades |
+| `Gas filter cartridges`, `Gas heater coil` (custom property `inside` = true) | appears |
+| Other names with `Gas filter` or `Gas heater` (fittings, platform, railing) | stays solid |
+| `Gas flow meters`, `Gas valves`, `Gas pipe supports`, `Gas skid frames`, `Gas vent stack`, `Gas analyser house`, `Gas station ground`, `Gas station signs`, `Gas station fence` | stays solid |
+
+- A material with the name `Fire tube` glows while the gas turbine runs.
+- The page adds the gas pipes, also the coil inside the heater. They get darker when the gas turbine burns less gas.
+
 ## Rules for all files
 
 - A part missing from the file keeps its placeholder, so you can export one part at a time.
@@ -97,6 +109,7 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - Cooling towers: the world origin is on the floor in the middle of the tower. The page puts it at X 22 and X 54, 57 m behind the gas turbine. Shell from Z 3.4 to 36.4. The page's pipes end at X -14.9, Y 0 (warm water in) and X -14.5, Y -5.8 (cold water out), both at Z 0.9. The pumps stand at X -16.6 and -19.4, Y -8.4, between pipes along Y -5.8 and Y -11.6.
 
 - Switchyard: the world origin is on the floor under the gas turbine, so X is the same as on the page. Transformers at X -24, Y 0 and 26. The middle of the bays is at Y 2.5 and 24.5, with phases 3 m apart. Gantries at X -36.5 and -55.5, busbar at X -46, Z 6.3. The page's wires run at Z 4.4 through the bays and end at the bushings (X -24.5, Z 5.4), at the gantries (X -34.95 and -57.05, Z 8.7), at the station transformer (X -40.25, Y 13.5, Z 3.2) and at the pylons (X -72, -112 and -156, Z 17).
+- Gas supply: the world origin is on the floor under the gas turbine, as in the switchyard. The station covers X 14.6 to 39.6 and Y -36.4 to -21.8. The page's pipes run at Z 1.2: inlet at Y -29.5, filters and meters at Y -28.3 and -30.7, pressure control at Y -27.8, -29.5 and -31.2. The heater nozzles are at X 25.85 (in) and 24.55 (out), Y -31.5, Z 2. The pipe to the gas turbine leaves at Y -24.4, Z 0.4 and goes under the road at X 2.75.
 
 ## Export
 

@@ -396,6 +396,26 @@ FRONT = lambda x, y, z: Matrix(((1, 0, 0, x), (0, 0, -1, y), (0, 1, 0, z), (0, 0
 UP = lambda x, y, z=0: Matrix.Translation((x, y, z)) @ Matrix.Rotation(-pi / 2, 4, 'Y')     # turned bodies that stand upright
 def dished(l, r, d, n=6): return [(-l / 2 + d - d * cos(pi / 2 * i / n), max(.02, r * sin(pi / 2 * i / n))) for i in range(n + 1)] + [(lerp(d - l / 2, l / 2 - d, i / 14), r) for i in range(1, 14)] + [(l / 2 - d + d * sin(pi / 2 * i / n), max(.02, r * cos(pi / 2 * i / n))) for i in range(n + 1)]
 
+def ring(z, hx, hy, r=.12, n=3):
+    """rounded rectangle at height z"""
+    return [(sx * (hx - r) + r * cos(a), sy * (hy - r) + r * sin(a), z) for sx, sy, k in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in [(k + i / n) * pi / 2 for i in range(n + 1)]]
+def torus(p, x, y, z, R, r, mat, n=20, seg=6): p.pipe([(x + R * cos(i / n * TAU), y + R * sin(i / n * TAU), z) for i in range(n)], r, mat, 0, seg, True)
+def sign(p, text, x, y, z, w, h, size):
+    """board that faces the camera"""
+    p.box((x, y, z), (w, .04, h), DARK, .01); label(p, text, size, FRONT(x, y - .022, z - .01))
+def cabinet(p, d, x, y, z, w, t, h, doors=1, mat=GEN, front=-1):
+    p.box((x, y, z + h / 2), (w, t, h), mat, .025); p.box((x, y, z + h + .03), (w + .1, t + .1, .06), DARK, .015)
+    for i in range(doors):
+        u = w / doors; c = x - w / 2 + u * (i + .5); d.box((c, y + front * t / 2, z + h * .5), (u - .06, .03, h - .14), mat, .01)
+        d.box((c + u * .32, y + front * (t / 2 + .025), z + h * .5), (.035, .04, .16), BRIGHT, .005); d.box((c, y + front * (t / 2 + .016), z + h * .82), (u * .5, .012, h * .1), DARK, 0)
+def fence(p, d, a, b_, mat, HF=2.1, gap=.28):
+    """steel fence between two points on the ground: posts and rails go to p, the pales to d"""
+    a, b_ = Vector((*a, 0)), Vector((*b_, 0)); l = (b_ - a).length; n = max(1, round(l / 2.8)); al = abs(b_.x - a.x) > abs(b_.y - a.y)
+    for i in range(n + 1): q = a.lerp(b_, i / n); p.box((q.x, q.y, HF / 2 + .05), (.09, .09, HF + .1), FRAME, 0)
+    for z in (.35, HF - .35): q = (a + b_) / 2; p.box((q.x, q.y, z), (l, .04, .06) if al else (.04, l, .06), FRAME, 0)
+    m = round(l / gap)
+    for i in range(m): q = a.lerp(b_, (i + .5) / m); d.box((q.x, q.y, HF / 2 + .06), (.07, .018, HF) if al else (.018, .07, HF), mat, 0)
+
 # ---------- shading baked into vertex colours, then export ----------
 def group(o): return o.parent.name if o.parent else o.name.removesuffix(' bolts')
 def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q), tint=None):

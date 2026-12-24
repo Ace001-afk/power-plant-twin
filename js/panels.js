@@ -19,7 +19,7 @@ const mw=v=>fmt(v)+' MW';
 /* v: camera target, distance, turn, tilt */
 const PARTS={
  all:{n:'Whole plant',d:'Gas is burned once and used twice: first in a gas turbine, then its hot exhaust makes steam for a second turbine.',r:()=>[['Efficiency',on()?(total()/heat()*100).toFixed(1)+'%':'0%'],['Fuel gas',fuel().toFixed(1)+' kg/s'],['CO₂',total()>1?fmt(fuel()*2.75*3600/total())+' kg/MWh':'0 kg/MWh']],v:[[9,3,-17],126,.5,1.03]},
- gas:{n:'Gas supply',p:[26,7.5,27],d:'Natural gas is filtered, heated and set to the right pressure before it reaches the turbine.',r:()=>[['Gas flow',fuel().toFixed(1)+' kg/s'],['Heat in fuel',mw(heat())],['Pressure','32 bar']],v:[[25,3,27],30,.5,1.12]},
+ gas:{n:'Gas supply',p:[27.5,5.5,27],d:'Natural gas arrives by pipeline. It is filtered, measured, heated and set to the right pressure for the turbine.',r:()=>[['Gas flow',fuel().toFixed(1)+' kg/s'],['Heat in fuel',mw(heat())],['Pressure','32 bar']],v:[[27.3,1.2,27.6],28.5,.42,1.02]},
  gt:{n:'Gas turbine',p:[1,14,0],d:'Burns the gas and drives its own generator.',r:()=>[['Output',mw(S.mw)],['Shaft speed',fmt(S.rpm)+' rpm'],['Own efficiency',on()?(eff()*100).toFixed(1)+'%':'0%']],v:[[.2,4,0],26,.5,1.12]},
  hrsg:{n:'Boiler',p:[27,23,0],d:'Exhaust at 600 °C flows across tubes full of water and turns it into steam. No extra fuel is needed.',r:()=>[['Steam made',fmt(steam())+' kg/s'],['Heat recovered',mw(S.q)],['Stack gas',(on()?110:fmt(lerp(30,80,S.rpm/3000)))+' °C']],v:[[28.5,12,0],54,.55,1.14]},
  st:{n:'Steam turbine',p:[-1,8.6,-26],d:'Steam from the boiler spins a second shaft and generator.',r:()=>[['Output',mw(S.st)],['Shaft speed',fmt(S.srpm)+' rpm'],['Condenser',fmt(S.vac)+' mbar']],v:[[-1.4,4.6,-26],28.5,.34,.86]},
