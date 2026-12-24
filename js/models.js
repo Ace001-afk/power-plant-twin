@@ -55,6 +55,20 @@ function ctPart(name){
  if(has(/basin/))return'ctBasin';
  return has(/pipe/)?'ctPipes':null}
 
+// object name -> part of the switchyard
+function ydPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/pylon|earth wire/))return'ydPylon';
+ if(has(/station transformer|switchgear/))return'ydStation';
+ if(has(/transformer/)&&!has(/current|sign/))return has(/tank/)?'ydTank':'ydTrafo';
+ if(has(/\bducts?\b/))return'ydDucts';
+ if(has(/gantry/))return'ydGantry';
+ if(has(/bus ?bar/))return'ydBus';
+ if(has(/\bbay\b|breaker|disconnector|arrester|current transformer/))return'ydBay';
+ if(has(/\bhouse\b/))return'ydHouse';
+ if(has(/fence|gate\b/))return'ydFence';
+ return has(/ground|trench|\bsigns?\b/)?'ydGround':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();

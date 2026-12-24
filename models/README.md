@@ -1,10 +1,10 @@
 # Models
 
-Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb` and `cooling-towers.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
+Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb` and `switchyard.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
 
 Each file is built by the script with the same name in `blender/`. To change a model, do one of these:
 
-- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler` or `npm run model:cooling` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
+- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling` or `npm run model:yard` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
 - Open the `.blend` file in Blender, edit it and export with the settings below. Running the script later overwrites such edits.
 
 ## Object names in `gas-turbine.glb`
@@ -65,6 +65,19 @@ The file holds one tower and the pump station. The page draws the tower twice an
 
 - The page adds the water in the basin, the rain, the vapour and the pipes with moving flow.
 
+## Object names in `switchyard.glb`
+
+| Object name | X-ray |
+|---|---|
+| `Transformer 1 tank`, `Transformer 2 tank` | fades |
+| `Transformer 1 core`, `Transformer 2 core` (custom property `inside` = true) | appears |
+| Other names with `Transformer 1` or `Transformer 2` (radiators, bushings, pits) | stays solid |
+| `Bus ducts`, `Busbar`, `Bay ...`, `Gantry ...`, `Pylon ...`, `Earth wires`, `Station transformer`, `Relay house`, `Yard ground`, `Yard trench covers`, `Yard signs`, `Yard fence` | stays solid |
+
+- Both transformers count as one part, and so do all bays, all gantries and all pylons. Export them together.
+- The page adds the live wires. They get darker when their turbine makes less power.
+- The bays, gantries, pylons and transformers are copies that share one mesh, so a change to one changes all of them.
+
 ## Rules for all files
 
 - A part missing from the file keeps its placeholder, so you can export one part at a time.
@@ -82,6 +95,8 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - Steam turbine, positions along X: generator casing -14.1 to -8.9, LP casing -5.2 to 3.2, HP casing 4.4 to 9.7, bearings at -14.75, -7.75, -5.95, 3.8 and 10.4. The top of the table is at Z -2.2, the floor at -5.6. The page's steam pipes end at X 10.1, Y -3 and X 7.7, Y 3, both at Z -0.7.
 - Boiler, positions along X: inlet duct from 14.85, casing 18.5 to 34.6, stack at 38.7. The page's steam pipes start at X 19.4 and 20.5, Y 0, Z 19.1. Its water pipes end at X 33.1 and 34.1, Y 5.3, Z 1.
 - Cooling towers: the world origin is on the floor in the middle of the tower. The page puts it at X 22 and X 54, 57 m behind the gas turbine. Shell from Z 3.4 to 36.4. The page's pipes end at X -14.9, Y 0 (warm water in) and X -14.5, Y -5.8 (cold water out), both at Z 0.9. The pumps stand at X -16.6 and -19.4, Y -8.4, between pipes along Y -5.8 and Y -11.6.
+
+- Switchyard: the world origin is on the floor under the gas turbine, so X is the same as on the page. Transformers at X -24, Y 0 and 26. The middle of the bays is at Y 2.5 and 24.5, with phases 3 m apart. Gantries at X -36.5 and -55.5, busbar at X -46, Z 6.3. The page's wires run at Z 4.4 through the bays and end at the bushings (X -24.5, Z 5.4), at the gantries (X -34.95 and -57.05, Z 8.7), at the station transformer (X -40.25, Y 13.5, Z 3.2) and at the pylons (X -72, -112 and -156, Z 17).
 
 ## Export
 

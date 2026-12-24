@@ -206,6 +206,14 @@ def spread(n, a, b, edge=.5): return [lerp(a, b, (i + edge) / (n - 1 + 2 * edge)
 
 def empty(name):
     e = bpy.data.objects.new(name, None); bpy.context.collection.objects.link(e); return e
+def move(e, at, turn=0): e.location = at; e.rotation_euler = (0, 0, turn); bpy.context.view_layer.update(); return e
+def copy(e, name, at, turn=0):
+    """the parts of a named empty once more in another place. They share the mesh, so the file stays small"""
+    c = empty(name)
+    for o in e.children:
+        q = bpy.data.objects.new(o.name.replace(e.name, name), o.data); bpy.context.collection.objects.link(q); q.parent = c
+        for k in o.keys(): q[k] = o[k]
+    return move(c, at, turn)
 
 def flange(p, x, r, h, w, a, b, bolts, mat=GUN):
     """ring flange with bolts on both faces"""
@@ -401,6 +409,7 @@ def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q), tint=None):
         sc.render.bake.target = 'VERTEX_COLORS'
         import numpy as np
         for o in objs:
+            if o.data.color_attributes: continue # copies share one mesh, shaded with the first of them
             a = o.data.color_attributes.new('Shade', 'FLOAT_COLOR', 'POINT'); o.data.color_attributes.active_color = a; o.data.color_attributes.render_color_index = 0
             bpy.ops.object.select_all(action='DESELECT')
             for q in objs: q.hide_render = not shades(o, q)

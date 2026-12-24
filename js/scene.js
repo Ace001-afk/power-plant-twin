@@ -61,7 +61,7 @@ const sA=skin(['gt','st'],.34),sB=skin(['st'],.34);
 hall(-18,9.6,-8.4,9,13,sA,['gt','st']);hall(-19,15,-33.5,-18.5,13,sB,['st']);
 // air filter house behind the gas turbine hall
 box(8,5,3.6,-1.3,6.6,-11,M.mid);for(let i=0;i<8;i++)box(8.1,.09,3.7,-1.3,6.9+i*.58,-11,M.dark,false);for(const x of [-4.8,2.2])for(const z of [-9.7,-12.3])box(.35,6.6,.35,x,0,z,M.mid);
-// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct
+// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct, of the switchyard with yd
 const ph={exhaust:[],frame:[]},part=(k,p)=>{const g=new T.Group();p.add(g);(ph[k]||=[]).push(g);return g};
 // ---- heat recovery boiler and stack
 const hot2=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t);
@@ -202,26 +202,37 @@ for(const [x,z] of towers){const pr=[];for(let i=0;i<=26;i++){const y=3.4+i*1.27
 const rainM=(()=>{const k=document.createElement('canvas');k.width=256;k.height=128;const g=k.getContext('2d');for(let i=0;i<150;i++){const x=rnd()*256,y=rnd()*128,h=14+rnd()*40,a=.25+rnd()*.6;for(const o of [0,-128]){const q=g.createLinearGradient(0,y+o,0,y+o+h);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(1,`rgba(255,255,255,${a})`);g.fillStyle=q;g.fillRect(x,y+o,1.6,h)}}
  const t=new T.CanvasTexture(k);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(14,1);t.anisotropy=4;return new T.MeshBasicMaterial({map:t,color:'#a9dcf2',transparent:true,depthWrite:false,side:2})})();
 {const R0=[[10.7,.76,3.9],[8,.76,3.9],[5,.76,3.9],[10.2,6.3,.6]],im=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,48,1,true),rainM,R0.length*2);let k=0;for(const [x,z] of towers)for(const [r,y,h] of R0)im.setMatrixAt(k++,mx.compose(new T.Vector3(x,y+h/2,z),q0,new T.Vector3(r,h,r)));im.frustumCulled=false;im.renderOrder=1;sc.add(im)}
-// ---- transformers and switchyard
-const cer=std('#8d5a3c',.2,.5);
-const trafo=(x,z)=>{box(5,.3,7,x,0,z,M.conc);box(2.8,3.2,4.2,x,.3,z,M.steel);for(let i=0;i<9;i++)for(const s of [-1,1])box(.75,2.5,.12,x+s*1.8,.6,z-1.8+i*.45,M.dark,false);lie(.45,3.2,x+.8,4.5,z,'z',M.steel);
- for(const k of [-1.2,0,1.2]){cyl(.17,1.7,x-.8,3.5,z+k,cer);for(let j=0;j<4;j++)cyl(.3,.1,x-.8,3.7+j*.38,z+k,cer)}};
-trafo(-24,0);trafo(-24,-26);
-box(10.4,.8,.9,-17.3,2.2,0,M.steel);box(10.6,.8,.9,-16.5,1.9,SZ,M.steel);box(1,1,.9,-11.5,2.7,SZ,M.steel);for(const [x,z,h] of [[-20,0,2.2],[-14.5,0,2.2],[-20.6,-26,1.9],[-16,-26,1.9]])box(.3,h,.3,x,0,z,M.mid);
-flat(26,46,-46,-13,.02,road);
-const wire=(a,b,sag,c,r=.05,kind)=>{const m=a.map((v,i)=>(v+b[i])/2);m[1]-=sag*2;const cv=new T.QuadraticBezierCurve3(new T.Vector3(...a),new T.Vector3(...m),new T.Vector3(...b));
- const t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;t.repeat.x=Math.max(1,Math.round(cv.getLength()/5));const mt=new T.MeshBasicMaterial({map:t,color:c});sc.add(new T.Mesh(new T.TubeGeometry(cv,24,r,6),mt));flows.push([t,mt,new T.Color(c),kind])};
-const zs=[-30,-19,-8,3];
-for(const x of [-37,-46,-55]){for(const z of zs)for(const s of [-.5,.5]){beam([x+s,0,z],[x,9,z],.16)}for(const y of [9])box(.4,.5,33.6,x,y,-13.5,M.mid)}
-for(let b=0;b<3;b++)for(let i=0;i<3;i++){const z=-24.5+b*11+(i-1)*2.7;
- for(const x of [-39.5,-42.5,-49,-52]){cyl(.1,2.2,x,0,z,M.mid);cyl(.16,1.9,x,2.2,z,cer);for(let j=0;j<4;j++)cyl(.27,.09,x,2.4+j*.42,z,cer)}
- lie(.07,3,-41,4.15,z,'x',M.shaft);lie(.07,3,-50.5,4.15,z,'x',M.shaft);box(1,1.1,.8,-46,1,z,M.steel,false);cyl(.12,1,-46,0,z,M.mid);cyl(.2,2,-46,2.1,z,cer);
- seg(-37,9,z,-39.5,4.15,z);seg(-42.5,4.15,z,-49,4.15,z);seg(-52,4.15,z,-55,9,z)}
-[-1.2,0,1.2].forEach((k,i)=>{wire([-24.8,5.2,k],[-37,9,-2.5+(i-1)*2.7],.5,C.power,.07,'p1');wire([-24.8,5.2,-26+k],[-37,9,-24.5+(i-1)*2.7],.5,C.power,.07,'p2')});
-const pylon=(x,z)=>{const h=24;for(const a of [-1,1])for(const b of [-1,1]){beam([x+a*2,0,z+b*2],[x+a*.45,h*.72,z+b*.45],.2);beam([x+a*.45,h*.72,z+b*.45],[x,h,z],.16)}
- for(let i=0;i<5;i++){const y=i*3.4,w=2-i*.31,y2=y+3.4,w2=w-.31;for(const s of [-1,1]){seg(x-w,y,z+s*w,x+w2,y2,z+s*w2);seg(x+w,y,z+s*w,x-w2,y2,z+s*w2);seg(x+s*w,y,z-w,x+s*w2,y2,z+w2);seg(x+s*w,y,z+w,x+s*w2,y2,z-w2)}}
- for(const [y,w] of [[17.3,10],[21,7]]){box(.4,.3,w,x,y,z,M.mid)}};
-for(const z of [-22,-5]){pylon(-72,z);pylon(-112,z);pylon(-156,z);[[-4.6,17],[4.6,17],[0,20.6]].forEach(([d,y],i)=>{wire([-55,9,z+(i-1)*2.7],[-72,y,z+d],1,C.power,.09,'p');wire([-72,y,z+d],[-112,y,z+d],2.2,C.power,.09,'p');wire([-112,y,z+d],[-156,y,z+d],2.4,C.power,.09,'p')})}
+// ---- transformers and switchyard: two bays bring the power to the busbar, two take it to the lines, a small transformer supplies the site
+const cer=std('#4a3027',.1,.5),YB=[-2.5,-24.5],YIN=-36.5,YOUT=-55.5,YBUS=-46,YH=4.4,YHB=6.3,PH3=[-3,0,3]; // middle of the bays, gantries, busbar, heights, phases
+for(const z of [0,SZ]){tagged('ydTrafo',()=>{box(5.6,.3,7.9,-24,0,z,M.conc);for(const s of [-1,1])for(let i=0;i<9;i++)box(2.4,2.1,.05,-24,.9,z+s*(2.36+i*.1),M.dark,false);lie(.43,3.4,-23.3,4.42,z,'z',M.steel);
+  for(const k of [-1.25,0,1.25]){cyl(.13,1.9,-24.5,3.4,z+k,cer);for(let j=0;j<5;j++)cyl(.27,.08,-24.5,3.85+j*.28,z+k,cer)}});
+ tagged('ydTank',()=>box(2.3,2.8,4.2,-24,.55,z,M.steel))}
+tagged('ydDucts',()=>{for(const o of [-.65,0,.65]){lie(.24,2.9+o,-21.1+o/2,2.25,o,'x',M.steel);lie(.24,3.5,-19.7+o,2.25,-1.75+o,'z',M.steel);lie(.24,13,-13.2,2.25,-3.5+o,'x',M.steel);lie(.24,1.9,-6.7+o,2.25,-2.6,'z',M.steel);lie(.24,11,-17,2.25,SZ+o,'x',M.steel);cyl(.24,1.5,-11.5,2.25,SZ+o,M.steel)}
+ for(const [x,z] of [[-16,-3.5],[-12.2,-3.5],[-8.8,-3.5],[-21,SZ],[-17.2,SZ],[-13.4,SZ]])for(const q of [-1.15,1.15])box(.14,1.95,.14,x,0,z+q,M.mid)});
+part('ydGround',sc).add(flat(22.7,44.8,-45.55,-13,.02,road));
+for(const z of YB)for(const [X,k] of [[YIN,-1],[YOUT,1]]){
+ tagged('ydGantry',()=>{for(const q of [-5.4,5.4])for(const w of [-.4,.4])beam([X+w,0,z+q],[X,9,z+q],.16);box(.5,.6,11.3,X,8.55,z,M.mid);for(const o of PH3)lie(.1,1.3,X-k*.9,8.75,z+o,'x',cer)});
+ tagged('ydBay',()=>{for(const o of PH3){for(const u of [1.2,2.5,4.2,5.4,6.9]){cyl(.1,2.2,X+k*u,0,z+o,M.mid);cyl(.11,2.1,X+k*u,2.2,z+o,cer);for(let j=0;j<5;j++)cyl(.21,.07,X+k*u,2.45+j*.36,z+o,cer)}
+  lie(.17,1.9,X+k*5.4,YH,z+o,'x',M.steel);lie(.29,.5,X+k*6.9,YH,z+o,'x',M.steel);box(.45,.8,.45,X+k*5.4,1.1,z+o,M.steel,false)}})}
+tagged('ydBus',()=>{for(const o of PH3)lie(.07,33.4,YBUS+o/2,YHB,-13.5,'z',M.shaft);for(const z of [2.3,-8.2,-18.8,-29.3]){for(const q of [-2.1,2.1])box(.24,4.6,.24,YBUS+q,0,z,M.mid);box(4.7,.24,.24,YBUS,4.6,z,M.mid);for(const o of PH3)cyl(.12,1.4,YBUS+o/2,4.84,z,cer)}});
+tagged('ydStation',()=>{box(3,.2,3.5,-40,0,-13.5,M.conc);box(1.6,1.6,2.3,-40,.2,-13.5,M.steel);for(const q of [-.65,0,.65])cyl(.1,1.3,-40.25,1.8,-13.5+q,cer);box(2.8,1.9,1.1,-40,.1,-10.15,M.mid)});
+tagged('ydHouse',()=>{box(4.6,3.3,6.4,-52,0,-13.5,M.block);box(5.1,.2,6.9,-52,3.3,-13.5,M.dark)});
+tagged('ydFence',()=>{for(const y of [.1,1.2,2.1])for(const [x,z,q,w] of [[-56.8,9.3,-34.3,9.3],[-56.8,-35.3,-34.3,-35.3],[-56.8,9.3,-56.8,-35.3],[-34.3,4.5,-34.3,-35.3]])seg(x,y,z,q,y,w)});
+// live wires. Lines of one kind are drawn together, with light that runs on from curve to curve
+const V=(...p)=>new T.Vector3(...p),lines={},wire=(kind,r,...cs)=>{let l=0;const w=lines[kind]||={p:[],u:[],i:[]};
+ for(const c of cs){const g=new T.TubeGeometry(c,c.isLineCurve3?1:20,r,6),L=c.getLength(),n=w.p.length/3,u=g.attributes.uv;for(let i=0;i<u.count;i++)w.u.push((l+u.getX(i)*L)/5,u.getY(i));w.p.push(...g.attributes.position.array);for(const i of g.index.array)w.i.push(i+n);l+=L}};
+const line=(a,b)=>new T.LineCurve3(V(...a),V(...b)),hang=(a,b,sag)=>new T.QuadraticBezierCurve3(V(...a),V((a[0]+b[0])/2,(a[1]+b[1])/2-sag*2,(a[2]+b[2])/2),V(...b)),bend=(a,m,b)=>new T.QuadraticBezierCurve3(V(...a),V(...m),V(...b));
+const pylonX=[-72,-112,-156];
+YB.forEach((z,i)=>PH3.forEach((o,j)=>{const q=z+o,b=YBUS-o/2,kind=i?'p2':'p1',a=[YIN+1.55,8.7,q],e=[YOUT-1.55,8.7,q],zp=z+o/3*4.9; // each phase has its own bus tube
+ wire(kind,.05,hang([-24.5,5.4,(i?SZ:0)+o/3*1.25],a,.5),bend(a,[YIN+1.2,5,q],[YIN-1.2,YH,q]),line([YIN-1.2,YH,q],[b,YH,q]));
+ wire('p',.05,line([b,YH,q],[YOUT+1.2,YH,q]),bend([YOUT+1.2,YH,q],[YOUT-1.2,5,q],e));wire('p',.05,line([b,YH,q],[b,YHB,q]));
+ wire('p',.08,hang(e,[pylonX[0],17,zp],1),hang([pylonX[0],17,zp],[pylonX[1],17,zp],2.2),hang([pylonX[1],17,zp],[pylonX[2],17,zp],2.4));
+ if(!i){wire('p',.085,line([b,YHB,q],[b,YHB,YB[1]+o]));wire('p',.035,hang([b,YHB,-13.5+o/2],[-40.25,3.2,-13.5+o/3*.65],.35))}}));
+for(const k in lines){const w=lines[k],g=new T.BufferGeometry(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(w.u,2));g.setIndex(w.i);const m=new T.MeshBasicMaterial({map:t,color:C.power});sc.add(new T.Mesh(g,m));flows.push([t,m,new T.Color(C.power),k])}
+const pylon=(x,z)=>{const h=23.4;for(const a of [-1,1])for(const b of [-1,1]){beam([x+a*2.5,0,z+b*2.5],[x+a*.5,18.8,z+b*.5],.2);beam([x+a*.5,18.8,z+b*.5],[x,h,z],.14)}
+ for(let i=0;i<5;i++){const y=i*3.4,w=2.5-i*.36,y2=y+3.4,w2=w-.36;for(const s of [-1,1]){seg(x-w,y,z+s*w,x+w2,y2,z+s*w2);seg(x+w,y,z+s*w,x-w2,y2,z+s*w2);seg(x+s*w,y,z-w,x+s*w2,y2,z+w2);seg(x+s*w,y,z+w,x+s*w2,y2,z-w2)}}
+ box(.5,.5,11,x,18.8,z,M.mid);for(const o of [-4.9,0,4.9])cyl(.1,1.7,x,17.1,z+o,cer)};
+tagged('ydPylon',()=>{for(const z of YB)for(const x of pylonX)pylon(x,z)});
 // ---- gas receiving station
 flat(24,15,27,27,.02,road);
 for(const z of [23,25.8]){lie(.85,6,30,1.7,z,'x',M.steel);for(const x of [28,32])box(.4,1,1.2,x,0,z,M.mid,false)}
@@ -248,9 +259,9 @@ box(9,5.4,7,-38,0,29,M.block);for(let i=0;i<3;i++)box(2.1,3.2,.08,-40.8+i*2.8,0,
 for(let i=0;i<7;i++)if(i!=3)box(1,.9,2,5+i*1.9,.1,34,i%3?M.dark:M.steel);
 // ---- draw the collected parts
 for(const [g,m,a,k] of bins.values()){if(k)ph[k]||=[];const im=new T.InstancedMesh(g,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));const see=!ghosts.some(q=>q.m==m&&q.base<1);im.castShadow=im.receiveShadow=see&&m!=win&&m!=win2;im.renderOrder=see?0:2;im.frustumCulled=false;sc.add(im);if(k)ph[k].push(im)}
-for(const k in lns){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lns[k],3));const o=new T.LineSegments(g,lineM);sc.add(o);if(k)ph[k].push(o)}
+for(const k in lns){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lns[k],3));const o=new T.LineSegments(g,lineM);sc.add(o);if(k)(ph[k]||=[]).push(o)}
 {const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lamps,3));sc.add(new T.Points(g,new T.PointsMaterial({map:gt,color:'#ffd9a0',size:3.2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})))}
-const beacon=[[CX,36.8,0],[22,37,-49],[54,37,-49],[-72,24.4,-22],[-72,24.4,-5]].map(p=>glow('#ff3b30',2.6,...p));for(const b of beacon)b.material.depthTest=true;
+const beacon=[[CX,36.8,0],[22,37,-49],[54,37,-49],[-72,20.3,-24.5],[-72,20.3,-2.5]].map(p=>glow('#ff3b30',2.6,...p));for(const b of beacon)b.material.depthTest=true;
 const puff=(x,z,y0,n,h,s0,s1,o)=>{for(let i=0;i<n;i++){const m=new T.SpriteMaterial({map:gt,color:'#c9d4de',transparent:true,opacity:0,depthWrite:false,rotation:i*2.4}),p=new T.Sprite(m);sc.add(p);plume.push({p,x,z,y0,h,s0,s1,o,k:i/n,w:rnd()*6})}};
 for(const [x,z] of towers)puff(x,z,34,13,38,13,34,.34);puff(CX,0,36,7,16,2.5,9,.12);
 const vapour=plume.length;for(const [x,z] of towers)puff(x,z,6.6,9,24,9,11,.4); // inside the towers, seen when the front is open
@@ -306,10 +317,15 @@ const useTowers=parts=>{
    else if(k=='ctShell'&&o.userData.outline!==false)shell(o,g,XB);
    else{if(k=='ctPump1'){const m=o.material=own(o.material,'fault');if(m.emissive&&!pumpM.includes(m))pumpM.push(m)}place(o,g,ctCut.inside)}}});
  R.shadowMap.needsUpdate=true};
+// switchyard and transformers: only the tanks fade, with X-ray, and show the core and windings
+const useYard=parts=>{
+ const {place,shell}=kit();for(const k in parts){drop(k);for(const o of parts[k])if(k=='ydTank'&&!o.userData.inside)shell(o,sc,XT);else place(o,sc)}
+ R.shadowMap.needsUpdate=true};
 loadModel('models/gas-turbine.glb',gtPart).then(p=>p&&useModel(p));
 loadModel('models/steam-turbine.glb',stPart).then(p=>p&&useSteam(p));
 loadModel('models/boiler.glb',hrPart).then(p=>p&&useBoiler(p));
 loadModel('models/cooling-towers.glb',ctPart).then(p=>p&&useTowers(p));
+loadModel('models/switchyard.glb',ydPart).then(p=>p&&useYard(p));
 // gas path particles
 const N=1100,pos=new Float32Array(N*3),col=new Float32Array(N*3),pt=Array.from({length:N},()=>({x:lerp(-.5,10,rnd()),a:rnd()*6.283,r:rnd()}));
 const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
@@ -321,7 +337,7 @@ const cs=['#4fa8ea','#41d9b5','#ffc05a','#ff6a2a','#c9502e'].map(c=>new T.Color(
 const cur={t:new T.Vector3(8,5,-17),r:150,th:.75,ph:.95},want={t:cur.t.clone(),r:118,th:.5,ph:1.03};let auto=!calm,W=0,H=0,fit=1;
 view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.ph=ph;auto=!calm&&k=='all';aim()};
 // shadows: sharp when inside a hall, wide for the site
-const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],site:[6,-18,88,5]}; // x, z, half width, light distance
+const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],site:[6,-18,88,5]}; // x, z, half width, light distance
 let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);key.position.copy(key.target.position).add(new T.Vector3(9,20,13).multiplyScalar(f));c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
 let side=0; // width covered by the columns at each side
 const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;const usable=(W-side*2)/H;
