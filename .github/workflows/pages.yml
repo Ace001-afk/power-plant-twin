@@ -1,0 +1,19 @@
+# Publishes the site with GitHub Pages after every push to main.
+name: Publish
+on:
+  push: { branches: [main] }
+  workflow_dispatch:
+permissions: { contents: read, pages: write, id-token: write }
+concurrency: { group: pages, cancel-in-progress: true }
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: { name: github-pages, url: "${{ steps.page.outputs.page_url }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect the files the page needs
+        run: mkdir -p _site/models && cp -r index.html css js _site/ && cp models/*.glb _site/models/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+      - id: page
+        uses: actions/deploy-pages@v4

@@ -19,6 +19,7 @@ Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScri
 - `blender/gas-turbine.py`, `blender/steam-turbine.py`, `blender/boiler.py`, `blender/cooling-towers.py`: build the models. The `.blend` files are the same models to open in Blender
 - `blender/kit.py`: shared by the scripts: materials, mesh builder, generator, bearings, flanges, steel frames, handrails, signs, baked shading and export. After a change here rebuild all models
 - `models/`: GLB exports from Blender (both turbines, the boiler and the cooling towers so far). Names, position and export settings are in `models/README.md`
+- `.github/workflows/pages.yml`: puts the site on GitHub Pages after every push to `main`. A new file or folder the page needs must be added to its copy step
 - `archive/gas-turbine-hall.html`: first demo, one turbine hall in a single file
 
 The scripts are classic scripts that share top-level names, so load order matters and names must be unique across files.
