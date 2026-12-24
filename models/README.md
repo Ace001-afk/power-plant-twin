@@ -1,10 +1,10 @@
 # Models
 
-Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb`, `switchyard.glb`, `gas-supply.glb` and `water.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
+Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb`, `switchyard.glb`, `gas-supply.glb`, `water.glb` and `control-room.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
 
 Each file is built by the script with the same name in `blender/`. To change a model, do one of these:
 
-- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard`, `npm run model:supply` or `npm run model:water` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
+- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard`, `npm run model:supply`, `npm run model:water` or `npm run model:control` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
 - Open the `.blend` file in Blender, edit it and export with the settings below. Running the script later overwrites such edits.
 
 ## Object names in `gas-turbine.glb`
@@ -103,12 +103,25 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - A material called `Water` becomes see-through on the page.
 - The page adds the pipes with moving water, the water surfaces and the reservoir.
 
+## Object names in `control-room.glb`
+
+| Object name | Control room selected | X-ray |
+|---|---|---|
+| `Control room front`, `Control room roof` | fades | fades |
+| `Control building walls` | stays solid | fades |
+| `Control building stairs` and other names with `Control room`: `Control room desks`, `... chairs`, `... operators`, `... screens`, `... video wall`, `... furniture`, `... carpet` | appears | appears |
+| `Equipment room cabinets`, `Equipment room lights`, `Battery racks`, `Lobby floor`, `Lobby furniture` (custom property `inside` = true) | not drawn | appears |
+| `Control building floor`, `Control building details`, `Control building roof units`, `Emergency generator`, `Emergency generator details`, `Parked cars`, `Parked car details`, `Radio mast`, `Control room ground`, `Control room garden`, `Control room signs` | stays solid | stays solid |
+
+- The page draws the pictures on the video wall and on the monitors, and the light bar above the wall. `Control room screens` and `Control room video wall` are only the frames behind them.
+- Materials with names that start with `Status light` blink.
+
 ## Rules for all files
 
 - A part missing from the file keeps its placeholder, so you can export one part at a time.
 - One joined `Bearings` object also works. In the gas turbine it is divided halfway between the two bearings.
 - A gas turbine shaft material called `Hot blades` glows with the load.
-- Custom properties on an object (exported with Include, Custom Properties): `outline` = false leaves it out of the glowing X-ray outline, good for small details. `inside` = true draws it only with X-ray or open casings (in the boiler and the cooling towers: when selected or with X-ray), good for blades and tubes. `small` = a number draws it only while 1 m is at least that many pixels high on the screen: 24 suits bolts, 9 suits flanges and thin pipes.
+- Custom properties on an object (exported with Include, Custom Properties): `outline` = false leaves it out of the glowing X-ray outline, good for small details. `inside` = true draws it only with X-ray or open casings (in the boiler, the cooling towers and the control room upstairs: when selected or with X-ray), good for blades and tubes. `small` = a number draws it only while 1 m is at least that many pixels high on the screen: 24 suits bolts, 9 suits flanges and thin pipes.
 - Objects with other names are shown but do not move or fade. The console lists them.
 
 ## Position and size
@@ -124,6 +137,7 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - Switchyard: the world origin is on the floor under the gas turbine, so X is the same as on the page. Transformers at X -24, Y 0 and 26. The middle of the bays is at Y 2.5 and 24.5, with phases 3 m apart. Gantries at X -36.5 and -55.5, busbar at X -46, Z 6.3. The page's wires run at Z 4.4 through the bays and end at the bushings (X -24.5, Z 5.4), at the gantries (X -34.95 and -57.05, Z 8.7), at the station transformer (X -40.25, Y 13.5, Z 3.2) and at the pylons (X -72, -112 and -156, Z 17).
 - Gas supply: the world origin is on the floor under the gas turbine, as in the switchyard. The station covers X 14.6 to 39.6 and Y -36.4 to -21.8. The page's pipes run at Z 1.2: inlet at Y -29.5, filters and meters at Y -28.3 and -30.7, pressure control at Y -27.8, -29.5 and -31.2. The heater nozzles are at X 25.85 (in) and 24.55 (out), Y -31.5, Z 2. The pipe to the gas turbine leaves at Y -24.4, Z 0.4 and goes under the road at X 2.75.
 - Water: the world origin is on the floor under the gas turbine, as in the switchyard. The paved area covers X 46.9 to 75.9 and Y -12 to 13.8. Clarifiers at X 52 and 62, Y -4.5, water level at Z 1.95. Sand filters at X 56, 58.1, 60.2 and 62.3, Y 3.7. Pure water tanks at X 52.6 and 58.2, Y 9. The page's pipes: raw water along X 74.7 and Y -10.6 at Z 0.7, clear water along Y 1.7 at Z 2.1 (to the filters) and Z 0.95 (from the filters), pure water over the tanks at Z 7.1. The pipe to the boiler goes under the ground at X 46.95, Y 9, the one to the cooling towers at X 47.5, Y 5.6.
+- Control room: the world origin is on the floor under the gas turbine, as in the switchyard. The paved area covers X -26.8 to 14 and Y -36.4 to -20.4, without the corner of the gas pipe (X above 1.9, Y above -25.6). Ground floor X -15.5 to 1.6, Y -30 to -22.4. Control room X -14.6 to -1, Y -32 to -22.4, floor at Z 4, ceiling at Z 7.55. The page's video wall picture covers X -12.6 to -3.6, Z 5.02 to 7.08 at Y -23.2. Its monitor pictures are 0.62 by 0.36 m, centre at Z 5.12: nine on a circle of radius 5.85 around X -8.1, Y -20.9, and two at X -12.55 and -11.85, Y -30.
 
 ## Export
 

@@ -61,7 +61,7 @@ const sA=skin(['gt','st'],.34),sB=skin(['st'],.34);
 hall(-18,9.6,-8.4,9,13,sA,['gt','st']);hall(-19,15,-33.5,-18.5,13,sB,['st']);
 // air filter house behind the gas turbine hall
 box(8,5,3.6,-1.3,6.6,-11,M.mid);for(let i=0;i<8;i++)box(8.1,.09,3.7,-1.3,6.9+i*.58,-11,M.dark,false);for(const x of [-4.8,2.2])for(const z of [-9.7,-12.3])box(.35,6.6,.35,x,0,z,M.mid);
-// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct, of the switchyard with yd, of the gas supply with gs, of the water area with wt
+// placeholder shapes, grouped by part so a Blender model can replace them (see useModel). Keys of the steam turbine start with st, of the boiler with hr, of the cooling towers with ct, of the switchyard with yd, of the gas supply with gs, of the water area with wt, of the control building with rm
 const ph={exhaust:[],frame:[]},part=(k,p)=>{const g=new T.Group();p.add(g);(ph[k]||=[]).push(g);return g};
 // ---- heat recovery boiler and stack
 const hot2=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t);
@@ -289,12 +289,50 @@ wet('pure',.1,[48.7,1,-7.7],[48.7,1.8,-7.7],[48.7,1.8,-9]);wet('pure',.1,[48.7,1
 wet('pure',.18,[40.6,-.7,-9],[40.6,1,-9],[34.1,1,-9],[34.1,1,-5.3]);box(.8,.16,.8,40.6,0,-9,M.mid);
 // draw the wires and pipes that belong together
 for(const k in lines){const w=lines[k],g=new T.BufferGeometry(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;g.setAttribute('position',new T.Float32BufferAttribute(w.p,3));g.setAttribute('uv',new T.Float32BufferAttribute(w.u,2));g.setIndex(w.i);const c={fuel:C.amber,raw:'#8ea3ae',clear:C.blue,pure:'#9ad4ff'}[k]||C.power,m=new T.MeshBasicMaterial({map:t,color:c});sc.add(new T.Mesh(g,m));flows.push([t,m,new T.Color(c),k])}
-// ---- control building and workshop
-const win=new T.MeshBasicMaterial({color:'#ffce85'}),win2=new T.MeshBasicMaterial({color:'#6fb8e6'});
-box(16,3.4,8,-7,0,26,M.block);box(11,3,6.4,-8.5,3.4,26,M.mid);box(4,1,3,-10,6.4,26,M.dark);for(let i=0;i<10;i++)box(1.15,1.3,.08,-13.9+i*1.53,1.1,30.02,i%4==1?M.dark:win,false);for(let i=0;i<8;i++)box(1.2,1.4,.08,-13.2+i*1.33,4.1,29.22,win2,false);
+// ---- control building: the control room is upstairs, its front and roof fade when it is selected. Workshops
+const win=new T.MeshBasicMaterial({color:'#ffce85'}),win2=new T.MeshBasicMaterial({color:'#6fb8e6',transparent:true}),mR=std('#343b44',.45,.7);mR.transparent=true;
+const rmWall={m:mR,keys:['ctl'],base:1,v:1,on:0,x:.03},rmCut=cut(rmWall);ghosts.push(rmWall,{...rmWall,m:win2});
+part('rmGround',sc).add(flat(28.7,16,-12.45,28.4,.02,road),flat(12.1,10.8,7.95,31,.02,road));
+tagged('rmWalls',()=>{box(17.1,3.58,7.6,-6.95,.12,26.2);box(13.6,3.55,.2,-7.8,4,22.5);for(const x of [-14.5,-1.1])box(.2,3.55,9.5,x,4,27.2);for(let i=0;i<9;i++)box(1.15,1.4,.08,-14+i*1.75,1.2,30.02,i%4==1?M.dark:win,false)});
+tagged('rmFloor',()=>{box(13.6,.3,9.6,-7.8,3.7,27.2,M.conc);box(2.6,.8,7.6,.3,3.7,26.2,M.dark);for(const x of [-14.1,-10,-5.9,-1.5])cyl(.17,3.7,x,0,31.5)});
+tagged('rmFront',()=>{box(14.7,.36,11,-7.8,7.55,27.4,mR,false);box(13.4,3.5,.1,-7.8,4.03,32,mR,false);for(let i=0;i<10;i++)box(1.2,3,.08,-13.92+i*1.36,4.3,32.08,win2,false)});
+tagged('rmDesk',()=>{box(9.24,2.3,.4,-8.1,4.9,22.98,M.dark);for(const [x,z] of [[-10.8,26.3],[-8.1,26.9],[-5.4,26.3],[-12.2,30.1]])box(2.3,.76,.8,x,4,z,M.mid)});
+tagged('rmUnits',()=>{for(const z of [25.9,28.4])box(1.5,1.2,1.9,.3,4.1,z,M.mid)});tagged('rmMast',()=>cyl(.14,14,-17.3,0,23));
+tagged('rmGen',()=>{box(5.4,2.9,2.4,6.9,.1,28);lie(.62,2.5,11.75,1.05,28,'x')});tagged('rmCars',()=>{for(const z of [23.9,26.5,29.1,34.3])box(4.3,1.3,1.8,-23.6,.1,z,z%2>1?M.mid:M.steel)});
+// the video wall and the monitors show the readings of the simulation. One picture for all of them, places as in blender/control-room.py
+const pic=document.createElement('canvas'),picT=new T.CanvasTexture(pic);pic.width=1536;pic.height=512;picT.colorSpace=T.SRGBColorSpace;picT.anisotropy=8;
+const screens=(()=>{const p=[],u=[],ix=[],m=new T.Matrix4(),q=new T.Matrix4(),v=new T.Vector3();
+ const quad=(m,w,h,x,y,W,H)=>{const n=p.length/3;for(const [a,b] of [[0,0],[1,0],[1,1],[0,1]]){p.push(...v.set((a-.5)*w,(b-.5)*h,.004).applyMatrix4(m));u.push((x+a*W)/1536,1-(y+(1-b)*H)/512)}ix.push(n,n+1,n+2,n,n+2,n+3)};
+ quad(m.makeTranslation(-8.1,6.05,23.2),9,2.06,0,0,1536,352);
+ const desk=(x,z,a,k)=>quad(m.makeTranslation(x,5.12,z).multiply(q.makeRotationY(a)).multiply(q.makeRotationX(-.08)),.62,.36,k*256,358,256,149);
+ [-.46,0,.46].forEach((a,i)=>[-1,0,1].forEach((k,j)=>{const t=a+k*.108;desk(-8.1+5.85*Math.sin(t),20.9+5.85*Math.cos(t),t,[[0,1,2],[2,5,1],[3,4,1]][i][j])}));desk(-12.55,30,0,5);desk(-11.85,30,0,2);
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('uv',new T.Float32BufferAttribute(u,2));g.setIndex(ix);
+ const o=new T.Mesh(g,new T.MeshBasicMaterial({map:picT,toneMapped:false}));o.visible=false;sc.add(o);return o})();
+const strip=add(new T.BoxGeometry(8.6,.07,.05),new T.MeshBasicMaterial({color:C.teal}),-8.1,7.29,23.18),ledM=[];strip.castShadow=strip.visible=false; // light above the wall in the colour of the plant's state, small lights on the cabinets
+const paint=()=>{
+ const g=pic.getContext('2d'),A=states(),n=notice(),ink='#eef2f5',soft='#a9b4bf',line='#33404c',font=getComputedStyle(document.body).fontFamily;
+ const text=(t,x,y,px,c=ink,al='left',w=500)=>{g.font=`${w} ${px}px ${font}`;g.fillStyle=c;g.textAlign=al;g.fillText(t,x,y)};
+ const card=(x,y,w,h,c)=>{g.fillStyle='#141c24';g.fillRect(x,y,w,h);if(c){g.fillStyle=c;g.fillRect(x,y,6,h)}};
+ const wrap=(t,x,y,w,px,c)=>{g.font=`500 ${px}px ${font}`;let l='';for(const q of t.split(' ')){if(l&&g.measureText(l+' '+q).width>w){text(l,x,y,px,c);y+=px*1.2;l=q}else l=l?l+' '+q:q}text(l,x,y,px,c);return y+px*1.2};
+ const trend=(x,y,w,h)=>{for(const v of [0,200,400]){g.fillStyle=line;g.fillRect(x,y+h-v/450*h,w,2)}
+  for(const [f,c] of [[v=>v[0]+v[1],C.teal],[v=>v[0],C.amber]]){g.beginPath();hist.forEach((v,i)=>g.lineTo(x+i/60*w,y+h-f(v)/450*h));g.strokeStyle=c;g.lineWidth=5;g.lineJoin='round';g.stroke();g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.globalAlpha=.16;g.fillStyle=c;g.fill();g.globalAlpha=1}};
+ const bars=(x,y,w,gap,px)=>G.forEach((q,i)=>{const v=q[3](),c=v>q[5][0][1]?C.red:C.teal,Y=y+i*gap;if(px){text(q[0],x,Y,px,soft);text(v.toFixed(q[4])+' '+q[1],x+w,Y,px,ink,'right',600)}const b=px?Y+12:Y;g.fillStyle=line;g.fillRect(x,b,w,14);g.fillStyle=c;g.fillRect(x,b,w*clamp(v/q[2],.01,1),14);for(const k of q[5]){g.fillStyle='#dfe6ec';g.fillRect(x+w*k[1]/q[2]-2,b-4,4,22)}});
+ g.fillStyle='#080c10';g.fillRect(0,0,1536,512);
+ // left: output of both units over the last minute
+ card(10,10,452,332);text('Plant output',30,52,32,soft);text(new Date().toLocaleTimeString('en-GB').slice(0,5),442,52,32,soft,'right');text(fmt(total()),30,140,96,ink,'left',600);const w=g.measureText(fmt(total())).width;text('MW',42+w,140,40,soft);trend(30,172,412,150);
+ // middle: how the areas feed each other
+ const B={gas:[490,30,'Gas supply'],gt:[690,30,'Gas turbine'],yard:[890,30,'Switchyard'],hrsg:[490,214,'Boiler'],st:[690,214,'Steam turbine'],cool:[890,214,'Cooling']},go2=(c,on,...q)=>{g.beginPath();for(const a of q)g.lineTo(...a);g.strokeStyle=on?c:line;g.lineWidth=7;g.stroke()};
+ card(472,10,602,332);go2(C.amber,on(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',on(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
+ for(const k in B){const [x,y,t]=B[k],[v,c]=A[k];g.fillStyle='#202b35';g.fillRect(x,y,170,110);g.fillStyle=c;g.fillRect(x,y,170,8);text(t,x+85,y+46,25,soft,'center');text(v.replace(' flow',''),x+85,y+88,34,ink,'center',600)}
+ // right: the message when something is wrong, otherwise the trip limits
+ card(1084,10,442,332,n?n[0]:0);if(n){g.globalAlpha=.2;g.fillStyle=n[0];g.fillRect(1084,10,442,332);g.globalAlpha=1;const y=wrap(n[1],1110,66,396,44,ink);wrap(n[2],1110,y+14,396,32,soft)}else{text('Trip limits',1104,52,32,soft);bars(1104,104,402,84,27)}
+ // small pictures for the monitors
+ const s=(i,t,k,f)=>{const x=i*256;g.fillStyle=A[k]?.[1]==C.red?'#3a1a1c':'#141c24';g.fillRect(x+3,361,250,143);text(t,x+14,390,24,soft);f(x)},big=v=>x=>{text(v[0],x+14,448,48,ink,'left',600);text(v[1],x+14,488,28,soft)};
+ s(0,'Gas turbine','gt',big([fmt(S.mw)+' MW',fmt(S.rpm)+' rpm']));s(1,'Output','all',x=>trend(x+14,402,228,92));s(2,'Limits','',x=>bars(x+14,410,228,32));s(3,'Steam turbine','st',big([fmt(S.st)+' MW',fmt(S.srpm)+' rpm']));s(4,'Boiler','hrsg',big([fmt(steam())+' kg/s',mw(S.q)]));s(5,'To the grid','yard',big([mw(total()*.98),'400 kV']));
+ picT.needsUpdate=true;strip.material.color.set(n?n[0]:C.teal)};
+let picAge=9;
 box(13,5,9,62,0,28,M.block);
 box(9,5.4,7,-38,0,29,M.block);for(let i=0;i<3;i++)box(2.1,3.2,.08,-40.8+i*2.8,0,32.52,M.mid);for(let i=0;i<5;i++)box(1,.7,.08,-41.4+i*1.7,4,32.53,win,false);
-for(let i=0;i<7;i++)if(i!=3)box(1,.9,2,1.6+i*1.9,.1,34,i%3?M.dark:M.steel);
 // ---- draw the collected parts
 for(const [g,m,a,k] of bins.values()){if(k)ph[k]||=[];const im=new T.InstancedMesh(g,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));const see=!ghosts.some(q=>q.m==m&&q.base<1);im.castShadow=im.receiveShadow=see&&m!=win&&m!=win2;im.renderOrder=see?0:2;im.frustumCulled=false;sc.add(im);if(k)ph[k].push(im)}
 for(const k in lns){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lns[k],3));const o=new T.LineSegments(g,lineM);sc.add(o);if(k)(ph[k]||=[]).push(o)}
@@ -308,7 +346,7 @@ const cars=[[17.5+1.1,1,0],[17.5-1.1,-1,60],[-40+1.1,1,100],[-40-1.1,-1,30]].map
 const kit=()=>{const copies=new Map(),own=(m,k)=>{const id=k+m.uuid;if(!copies.has(id))copies.set(id,m.clone());return copies.get(id)};
  // blades and vanes are drawn only when they can be seen, small parts only while 1 m has at least that many pixels on the screen
  const place=(o,p,into=inner)=>{const u=o.userData;o.castShadow=!(u.small>15);o.receiveShadow=true;p.add(o);
-  o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere.clone().applyMatrix4(o.matrix),at=[o,b.center.add(p.position),b.radius*.6,+u.small];if(u.small)small.push(at);if(u.inside)into.push(at)};
+  o.geometry.computeBoundingSphere();const b=o.geometry.boundingSphere.clone().applyMatrix4(o.matrix),at=[o,b.center.add(p.position),b.radius*.6,+u.small];if(u.inside)into.push(at);else if(u.small)small.push(at)};
  const rim=(o,p,x)=>{if(o.userData.outline===false)return;const q=new T.Mesh(o.geometry,dim.get(x));q.matrix.copy(o.matrix);q.matrixAutoUpdate=false;outlines.push(q);p.add(q)};
  // casings fade for X-ray and show the same glowing outline as the placeholders
  const shell=(o,p,x)=>{const m=o.material=own(o.material,'shell');m.side=2;m.transparent=false;m.depthWrite=true;if(!solids.includes(m))solids.push(m);if(!o.geometry.attributes.normal)o.geometry.computeVertexNormals();
@@ -372,6 +410,14 @@ const useWater=parts=>{
   for(const o of parts[k]){if(/^water$/i.test(o.material.name))o.material=deep;
    if(g){o.matrix.premultiply(mx.makeTranslation(-g.position.x,0,-g.position.z));place(o,g);o.castShadow=false}else if(walls.test(k))shell(o,sc,XB);else place(o,sc)}}
  R.shadowMap.needsUpdate=true};
+// control building: the walls fade with X-ray, the front and the roof of the control room also when it is selected
+const useRoom=parts=>{
+ const {own,place,shell,rim}=kit();
+ for(const k in parts){drop(k);for(const o of parts[k]){
+  if(k=='rmFront'){const m=o.material=own(o.material,'front');if(!m.transparent){m.side=2;m.transparent=true;ghosts.push({...rmWall,m})}place(o,sc);o.castShadow=!rmCut.open;rmCut.front.push(o)}
+  else if(k=='rmWalls')shell(o,sc,XB);
+  else{if(/^status light/i.test(o.material.name)){const m=o.material=own(o.material,'led');if(!ledM.includes(m))ledM.push(m)}place(o,sc,k=='rmDesk'?rmCut.inside:inner)}}}
+ R.shadowMap.needsUpdate=true};
 loadModel('models/gas-turbine.glb',gtPart).then(p=>p&&useModel(p));
 loadModel('models/steam-turbine.glb',stPart).then(p=>p&&useSteam(p));
 loadModel('models/boiler.glb',hrPart).then(p=>p&&useBoiler(p));
@@ -379,6 +425,7 @@ loadModel('models/cooling-towers.glb',ctPart).then(p=>p&&useTowers(p));
 loadModel('models/switchyard.glb',ydPart).then(p=>p&&useYard(p));
 loadModel('models/gas-supply.glb',gsPart).then(p=>p&&useGas(p));
 loadModel('models/water.glb',wtPart).then(p=>p&&useWater(p));
+loadModel('models/control-room.glb',rmPart).then(p=>p&&useRoom(p));
 // gas path particles
 const N=1100,pos=new Float32Array(N*3),col=new Float32Array(N*3),pt=Array.from({length:N},()=>({x:lerp(-.5,10,rnd()),a:rnd()*6.283,r:rnd()}));
 const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
@@ -390,7 +437,7 @@ const cs=['#4fa8ea','#41d9b5','#ffc05a','#ff6a2a','#c9502e'].map(c=>new T.Color(
 const cur={t:new T.Vector3(8,5,-17),r:150,th:.75,ph:.95},want={t:cur.t.clone(),r:118,th:.5,ph:1.03};let auto=!calm,W=0,H=0,fit=1;
 view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.ph=ph;auto=!calm&&k=='all';aim()};
 // shadows: sharp when inside a hall, wide for the site
-const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],gas:[27,29,15,1.5],water:[62,-6,22,2.2],site:[6,-18,88,5]}; // x, z, half width, light distance
+const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],gas:[27,29,15,1.5],water:[62,-6,22,2.2],ctl:[-6,28,20,1.6],site:[6,-18,88,5]}; // x, z, half width, light distance
 let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);key.position.copy(key.target.position).add(new T.Vector3(9,20,13).multiplyScalar(f));c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
 let side=0; // width covered by the columns at each side
 const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;const usable=(W-side*2)/H;
@@ -414,8 +461,8 @@ go=dt=>{
  xr=lerp(xr,xrT,k);op=lerp(op,opT,k);if(Math.abs(op-opT)<.002)op=opT;
  xrayU.k.value=xr;for(const o of outlines)o.visible=xr>.01;const px=(c,q)=>H/Math.max(1,cam.position.distanceTo(c)-q);for(const [o,c,q] of inner)o.visible=(xr>.01||op>0)&&px(c,q)>8;for(const [o,c,q,n] of small){const see=px(c,q)>n;if(o.visible!=see){o.visible=see;if(o.castShadow)R.shadowMap.needsUpdate=true}}for(const m of solids){const tr=xr>.01;if(m.transparent!=tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true}m.opacity=1-xr*.97}
  lids.position.y=AX+op*3.1;lid2.position.y=SY+op*4.6;
- for(const g of ghosts){const a=g.keys.includes(area()),t=Math.min(a?g.on??.03:g.base,xr>.01?lerp(g.base,g.x??.05,xr):1);g.v=lerp(g.v,t,k);g.m.opacity=g.v;if(g.base==1){const d=g.v>.96;if(g.m.depthWrite!=d){g.m.depthWrite=d;g.m.needsUpdate=true}}}if(op!=lastOp){R.shadowMap.needsUpdate=true;lastOp=op}
- for(const c of [hrCut,ctCut]){const see=c.w.v<.97;if(see!=c.open){c.open=see;for(const o of c.front)o.castShadow=!see;R.shadowMap.needsUpdate=true}for(const [o] of c.inside)o.visible=see}
+ for(const g of ghosts){const a=g.keys.includes(area()),t=Math.min(a?g.on??.03:g.base,xr>.01?lerp(g.base,g.x??.05,xr):1);g.v=lerp(g.v,t,k);g.m.opacity=g.v;g.m.visible=g.v>.01;if(g.base==1){const d=g.v>.96;if(g.m.depthWrite!=d){g.m.depthWrite=d;g.m.needsUpdate=true}}}if(op!=lastOp){R.shadowMap.needsUpdate=true;lastOp=op}
+ for(const c of [hrCut,ctCut,rmCut]){const see=c.w.v<.97;if(see!=c.open){c.open=see;for(const o of c.front)o.castShadow=!see;R.shadowMap.needsUpdate=true}for(const [o] of c.inside)o.visible=see}
  {const q=clamp(S.q/350,0,1);for(const m of tubeM)m.emissive?m.emissiveIntensity=q*.26:m.color.setScalar(.25+.75*q)}
  const sp=S.rpm/3000,lit=S.mw>1?.45+.55*S.mw/288:0,see=Math.max(xr,op);
  rot.rotation.x+=dt*sp*(calm?.6:3.2);rot2.rotation.x+=dt*S.srpm/3000*(calm?.6:3.2);
@@ -425,6 +472,8 @@ go=dt=>{
  if(!calm)for(const c of cars)c.g.position.x=c.d*(((S.t*7+c.o)%150)-75)+6;
  {const e=lerp(hot.emissiveIntensity,lit*.9,k);for(const m of hotM)m.emissiveIntensity=e}gFire.material.opacity=lerp(gFire.material.opacity,lit*see*.6,k);
  for(const f of flows){const s=f[3]=='fuel'?lit:f[3]=='oil'?S.oil/100:f[3]=='steam'?S.q/360:f[3]=='cw'?S.cw/100:f[3]=='raw'||f[3]=='clear'?Math.min(1,hr):f[3]=='pure'?S.q/360:f[3]=='p1'?S.mw/280:f[3]=='p2'?S.st/140:f[3]=='p'?total()/420:1;f[0].offset.x-=dt*s*1.1;f[1].color.copy(f[2]).multiplyScalar(s<.05?.15:.35+.65*s)}
+ {const see=screens.visible=strip.visible=rmCut.open&&px(strip.position,0)>5;if(!see)picAge=9;else if((picAge+=dt)>.5){picAge=0;paint()}}
+ ledM.forEach((m,i)=>m.emissiveIntensity=calm||Math.sin(S.t*(5+i*3))+Math.sin(S.t*(11-i*4))>-.4?1:.1);
  water.opacity=.8-.45*xr;if(!calm)for(const g of turn)g.rotation.y+=dt*.09;
  {const s=S.cw/100;if(!calm)rainM.map.offset.y+=dt*1.6;rainM.opacity=.12+.6*s}
  pm.opacity=see*.85;pts.visible=see>.02;

@@ -96,6 +96,19 @@ function wtPart(name){
  if(has(/pumps?\b|cabinet/))return'wtPumps';
  return has(/valve|pipe/)?'wtPipes':null}
 
+// object name -> part of the control building
+function rmPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/ground|garden|\bsigns?\b/))return'rmGround';
+ if(has(/control room (front|roof)/))return'rmFront';
+ if(has(/generator/))return'rmGen';
+ if(has(/mast/))return'rmMast';
+ if(has(/\bcars?\b/))return'rmCars';
+ if(has(/equipment|batter|lobby/))return'rmEquip';
+ if(has(/roof units/))return'rmUnits';
+ if(has(/control building/))return has(/walls/)?'rmWalls':has(/stairs/)?'rmDesk':'rmFloor';
+ return has(/control room/)?'rmDesk':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();
