@@ -11,9 +11,11 @@ Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScri
 - `css/style.css`: all styles. Phone layout first, desktop from 1080px
 - `js/simulation.js`: state `S` and `step(dt)`. Live sensor data should replace `step`
 - `js/panels.js`: gauges, charts, event log, `PARTS` (areas, texts, readings, camera views), `TOUR`
+- `js/models.js`: `loadModel()` loads a GLB and sorts its meshes by object name, `gtPart()` maps Blender names to gas turbine parts
+- `js/three-module.mjs`: hands the page's Three.js to the GLB loader (an ES module, fetched from the CDN only when a GLB exists)
 - `js/scene.js`: `buildScene()`, all 3D geometry, camera, and `go(dt)`, which draws each frame
 - `js/main.js`: buttons, tour timer, main loop
-- `models/`: GLB exports from Blender (none yet)
+- `models/`: GLB exports from Blender (none yet). Names, position and export settings are in `models/README.md`
 - `archive/gas-turbine-hall.html`: first demo, one turbine hall in a single file
 
 The scripts are classic scripts that share top-level names, so load order matters and names must be unique across files.
@@ -23,6 +25,7 @@ The scripts are classic scripts that share top-level names, so load order matter
 - Gas turbine shaft: y 3, z 0. Steam turbine shaft: y 5.6, z -26
 - Static parts go through `box`, `cyl`, `lie`, `beam` and `seg`, which batch into instanced meshes. Do not add hundreds of single meshes: it must run on phones
 - `ghosts` controls materials that fade for X-ray or when the camera enters an area
+- Gas turbine placeholders are grouped by part in `ph`. `useModel()` swaps each part found in the GLB and keeps the placeholder for the rest
 - Look: dark gunmetal and brushed steel. Amber = fuel and selection, teal = healthy, blue = water, white = steam, red = fault only
 - Text on the page is plain English, 13px or larger
 
@@ -32,6 +35,6 @@ The scripts are classic scripts that share top-level names, so load order matter
 - All readings are simulated and the page says so
 
 ## Next steps
-1. Replace placeholder shapes with Blender GLB models, gas turbine first (part names in `models/README.md`)
+1. Add `models/gas-turbine.glb` (the page is ready to load it), then do the same for the other areas
 2. Check performance on a real phone
 3. Connect real or recorded sensor data in place of `step`
