@@ -1,4 +1,2 @@
-node_modules/
-.DS_Store
 *.blend1
-*.log
+node_modules/

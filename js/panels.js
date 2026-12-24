@@ -1,19 +1,26 @@
 /* ---------- panels ---------- */
 const fmt=(v,d=0)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
-const bar=(n,v,w,k)=>`<div class="bar" style="--k:${k}"><div class="row"><span>${n}</span><b>${v}</b></div><u><i style="width:${w}%"></i></u></div>`;
-const G=[['Vibration, mm/s',20,()=>S.vib,1,()=>S.vib>9.3?C.red:C.teal],['Condenser, mbar',250,()=>S.vac,0,()=>S.vac>120?C.red:C.blue],['Bearing, °C',140,()=>S.temp,0,()=>S.temp>107?C.red:C.amber]];
-const arc='M14 62A32 32 0 1 1 62 62';
-$('gauges').innerHTML=G.map(g=>`<div><svg viewBox="0 0 76 70"><path d="${arc}" fill="none" stroke="#30363e" stroke-width="6"/><path class="v" d="${arc}" pathLength="100" fill="none" stroke-width="6"/></svg><b></b><small>${g[0]}</small></div>`).join('');
-const gv=[...document.querySelectorAll('#gauges .v')],gb=[...document.querySelectorAll('#gauges b')];
+const setText=(e,t)=>{if(e.textContent!=t)e.textContent=t};
+/* limits: name, unit, end of the scale, value, decimals, marks. Teal is healthy, red means a limit is passed */
+const G=[['Bearing 2 vibration','mm/s',17,()=>S.vib,1,[['Alarm',9.3],['Trip',14.7]]],['Condenser pressure','mbar',230,()=>S.vac,0,[['Alarm',120],['Trip',200]]],['Bearing 2 temperature','°C',140,()=>S.temp,0,[['Alarm',107]]]];
+$('gauges').innerHTML=G.map(([n,u,m,,,k])=>`<div class="lim"><div class="row"><span>${n}</span><b><span></span><small>${u}</small></b></div><div class="trk"><i></i>${k.map(q=>`<u style="left:${q[1]/m*100}%"></u>`).join('')}</div><div class="tks">${k.map(q=>`<small style="left:${q[1]/m*100}%">${q[0]} ${q[1]}</small>`).join('')}</div></div>`).join('');
+const lims=[...$('gauges').children].map(e=>[e,e.querySelector('b span'),e.querySelector('i')]);
 function log(t,k){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement('span');tm.textContent=new Date().toLocaleTimeString('en-GB');s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove()}
 log('Plant running normally','g');
-const hist=Array.from({length:61},(_,i)=>total()+Math.sin(i*.35)*2.2+Math.sin(i*.9)*1.2);let ht=0;
+/* output of the last minute, one [gas turbine, steam turbine] pair a second */
+const hist=Array.from({length:61},()=>[S.mw,S.st]);let ht=0,look=-1,safeTop=46; // safeTop: end of the title or the alarm message, labels stay below it
+{const svg=$('trend'),at=e=>{const r=svg.getBoundingClientRect();look=Math.round(clamp((e.clientX-r.left)/r.width,0,1)*60);panels()};
+ svg.addEventListener('pointermove',at);svg.addEventListener('pointerdown',at);for(const n of ['pointerleave','pointercancel'])svg.addEventListener(n,()=>{look=-1;panels()});
+ svg.firstElementChild.innerHTML=[0,200,400].map(v=>`<path d="M0 ${83.5-v/450*84}H270" stroke="#39424c" fill="none" vector-effect="non-scaling-stroke"/>`).join('');
+ [[C.amber,'fill'],[C.teal,'fill'],[C.amber,'stroke'],[C.teal,'stroke']].forEach(([c,k],i)=>{const e=svg.children[i+1];e.setAttribute('fill',k=='fill'?c:'none');if(k=='fill')e.setAttribute('fill-opacity','.16');else{e.setAttribute('stroke',c);e.setAttribute('stroke-width',2);e.setAttribute('stroke-linejoin','round');e.setAttribute('vector-effect','non-scaling-stroke')}});
+ svg.lastElementChild.setAttribute('stroke','#dfe6ec');svg.lastElementChild.setAttribute('vector-effect','non-scaling-stroke');
+ $('split').innerHTML=[['Gas turbine',C.amber],['Steam turbine',C.teal]].map(([n,c])=>`<div class="key" style="--k:${c}"><i></i><span>${n}</span><b></b></div>`).join('')}
 const mw=v=>fmt(v)+' MW';
 /* v: camera target, distance, turn, tilt */
 const PARTS={
  all:{n:'Whole plant',d:'Gas is burned once and used twice: first in a gas turbine, then its hot exhaust makes steam for a second turbine.',r:()=>[['Efficiency',on()?(total()/heat()*100).toFixed(1)+'%':'0%'],['Fuel gas',fuel().toFixed(1)+' kg/s'],['CO₂',total()>1?fmt(fuel()*2.75*3600/total())+' kg/MWh':'0 kg/MWh']],v:[[9,3,-17],126,.5,1.03]},
  gas:{n:'Gas supply',p:[26,7.5,27],d:'Natural gas is filtered, heated and set to the right pressure before it reaches the turbine.',r:()=>[['Gas flow',fuel().toFixed(1)+' kg/s'],['Heat in fuel',mw(heat())],['Pressure','32 bar']],v:[[25,3,27],30,.5,1.12]},
- gt:{n:'Gas turbine',p:[1,14,0],d:'Burns the gas and drives its own generator.',r:()=>[['Output',mw(S.mw)],['Shaft speed',fmt(S.rpm)+' rpm'],['Own efficiency',on()?(eff()*100).toFixed(1)+'%':'0%']],v:[[-1,4,0],27,.5,1.12]},
+ gt:{n:'Gas turbine',p:[1,14,0],d:'Burns the gas and drives its own generator.',r:()=>[['Output',mw(S.mw)],['Shaft speed',fmt(S.rpm)+' rpm'],['Own efficiency',on()?(eff()*100).toFixed(1)+'%':'0%']],v:[[.2,4,0],26,.5,1.12]},
  hrsg:{n:'Boiler',p:[27,22,0],d:'Exhaust at 600 °C flows across tubes full of water and turns it into steam. No extra fuel is needed.',r:()=>[['Steam made',fmt(steam())+' kg/s'],['Heat recovered',mw(S.q)],['Stack gas',(on()?110:fmt(lerp(30,80,S.rpm/3000)))+' °C']],v:[[27,10,0],50,.55,1.14]},
  st:{n:'Steam turbine',p:[0,14,-26],d:'Steam from the boiler spins a second shaft and generator.',r:()=>[['Output',mw(S.st)],['Shaft speed',fmt(S.srpm)+' rpm'],['Condenser',fmt(S.vac)+' mbar']],v:[[-1,5,-26],30,.42,.98]},
  cool:{n:'Cooling towers',p:[38,40,-56],d:'Used steam turns back to water, and the towers release the leftover heat as vapour.',r:()=>[['Heat released',mw(rejected())],['Cooling water',fmt(5400*S.cw/100)+' kg/s'],['Pump flow',fmt(S.cw)+'%']],v:[[36,15,-52],78,.45,1.17]},
@@ -28,32 +35,54 @@ const PARTS={
 const TOUR=['gas','bur','gen','hrsg','st','cool','yard','all'];let tour=-1,tt=0;
 let sel='all',xr=0,xrT=0,op=0,opT=0;const area=()=>PARTS[sel].u||sel;
 const btns=f=>Object.entries(PARTS).filter(([,p])=>f(p)).map(([k,p])=>`<button data-k="${k}">${p.n}</button>`).join('');
-$('tabs').innerHTML=btns(p=>!p.u);
+$('tabs').innerHTML=Object.entries(PARTS).filter(([,p])=>!p.u).map(([k,p])=>`<button data-k="${k}"><i class="dot"></i><span>${p.n}</span><b></b></button>`).join('');
 $('pins').innerHTML=Object.entries(PARTS).filter(([,p])=>p.p).map(([k,p])=>`<button class="pin" data-k="${k}" aria-label="${p.n}"><i></i><span>${p.n}</span></button>`).join('');
-$('areas').innerHTML=['gt','hrsg','st','cool','yard'].map(k=>`<button data-k="${k}"><i></i><span>${PARTS[k].n}</span><b></b></button>`).join('');
 const pins=[...document.querySelectorAll('.pin')];
+/* what the message over the 3D view says: colour, title, text, and the button that does the same as the fault button */
+function notice(){
+ if(S.mode=='trip')return[C.red,'Gas turbine tripped','Fuel is shut off. Steam falls and the steam turbine stops.','fault'];
+ if(S.sm=='trip')return[C.red,'Steam turbine tripped','Steam now bypasses it. The gas turbine keeps running.','fault2'];
+ if(S.mode=='fault')return[S.alarm?C.red:C.amber,`Bearing 2 vibration ${S.vib.toFixed(1)} mm/s`,S.alarm?'Above the alarm limit. The gas turbine trips at 14.7.':'Oil flow is falling. Alarm at 9.3, trip at 14.7.','fault'];
+ if(S.sm=='fault')return[S.alarm2?C.red:C.amber,`Condenser pressure ${fmt(S.vac)} mbar`,S.alarm2?'Above the alarm limit. The steam turbine trips at 200.':'Cooling flow is falling. Alarm at 120, trip at 200.','fault2'];
+ if(S.mode=='start')return[C.blue,'Gas turbine starting',`${fmt(S.rpm)} of 3,000 rpm`];
+ if(S.sm=='start')return[C.blue,'Steam turbine starting',`${fmt(S.srpm)} of 3,000 rpm`]}
 function ui(){
- const a=area();$('sub').innerHTML=a=='gt'?btns(p=>p.u=='gt'):'';
+ const a=area(),label=(id,t)=>setText($(id).querySelector('span')||$(id),t);
+ const sub=a=='gt'?btns(p=>p.u=='gt'):'';if($('sub').dataset.a!=a){$('sub').dataset.a=a;$('sub').innerHTML=sub}
  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==sel||b.dataset.k==a));
- const act=$('tabs').querySelector('[aria-pressed=true]'),tb=$('tabs');if(act)tb.scrollLeft=act.offsetLeft-tb.offsetLeft-tb.clientWidth/2+act.offsetWidth/2;
+ for(const tb of [$('tabs'),$('sub')]){const act=tb.querySelector('[aria-pressed=true]');if(act)tb.scrollLeft=act.offsetLeft-tb.offsetLeft-tb.clientWidth/2+act.offsetWidth/2}
  const b1=S.mode=='fault'||S.mode=='trip',b2=S.sm=='fault'||S.sm=='trip';
- pins.forEach(b=>{const k=b.dataset.k,p=PARTS[k];b.hidden=a=='gt'?p.u!='gt':!!p.u;b.classList.toggle('on',k==sel);b.classList.toggle('bad',b1&&(k=='brg'||k=='gt')||b2&&(k=='st'||k=='cool'&&S.sm=='fault'))});
- $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('open').textContent=opT?'Close turbines':'Open turbines';
- $('tour').setAttribute('aria-pressed',tour>=0);$('tour').textContent=tour>=0?'Stop tour':'Follow the energy';
- $('fault').textContent={run:'Bearing fault',fault:'Stop bearing fault',trip:'Restart gas turbine',start:'Gas turbine starting…'}[S.mode];$('fault').disabled=S.mode=='start';
- $('fault2').textContent={run:'Cooling pump fault',fault:'Stop pump fault',trip:'Restart steam turbine',start:'Steam turbine starting…'}[S.sm];$('fault2').disabled=S.sm=='start'||S.mode!='run'&&S.sm=='run';
- const [t,k]=S.mode=='trip'?['Gas turbine tripped',C.red]:S.sm=='trip'?['Steam turbine tripped',C.red]:b1||b2?['Fault developing',C.amber]:S.mode=='start'||S.sm=='start'?['Starting up',C.blue]:['Running',C.teal];$('state').textContent=t;$('state').style.color=k;
+ pins.forEach(b=>{const k=b.dataset.k,p=PARTS[k];b.hidden=a=='gt'?p.u!='gt':!!p.u;b.classList.toggle('on',k==sel);b.classList.toggle('bad',b1&&(k=='brg'||k=='gt')||b2&&(k=='st'||k=='cool'&&S.sm=='fault'));b.w=b.lastChild.offsetWidth});
+ $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);label('open',opT?'Close turbines':'Open turbines');
+ $('tour').setAttribute('aria-pressed',tour>=0);label('tour',tour>=0?'Stop tour':'Follow the energy');
+ $('cap').hidden=tour<0;if(tour>=0){const [n,t,d]=$('cap').children;n.textContent=`${tour+1} of ${TOUR.length}`;t.textContent=PARTS[sel].n;d.textContent=PARTS[sel].d}
+ label('fault',{run:'Bearing fault',fault:'Stop bearing fault',trip:'Restart gas turbine',start:'Gas turbine starting…'}[S.mode]);$('fault').disabled=S.mode=='start';
+ label('fault2',{run:'Cooling pump fault',fault:'Stop pump fault',trip:'Restart steam turbine',start:'Steam turbine starting…'}[S.sm]);$('fault2').disabled=S.sm=='start'||S.mode!='run'&&S.sm=='run';
+ const [t,k]=S.mode=='trip'?['Gas turbine tripped',C.red]:S.sm=='trip'?['Steam turbine tripped',C.red]:b1||b2?['Fault developing',C.amber]:S.mode=='start'||S.sm=='start'?['Starting up',C.blue]:['Running',C.teal];label('state',t);$('state').style.setProperty('--k',k);$('state').classList.toggle('pulse',k!=C.teal);
  $('loadv').textContent=Math.round(S.load*100)+'%';panels()}
+/* chart under the readings of the chosen area: energy split for the whole plant, gas temperature along the hot path */
+const PATH=['gt','com','bur','tur','hrsg'];let built='';
+const energyRows=[['Gas turbine power',C.amber],['Steam turbine power',C.teal],['Cooling towers',C.blue],['Stack','#98a3af'],['Other losses','#5f6a76']];
+function build(){built=sel;const p=PARTS[sel];
+ $('part').innerHTML=`<h2>${p.n}</h2><p>${p.d}</p>`+p.r().map(r=>`<div class="row"><span>${r[0]}</span><b></b></div>`).join('')
+ +(sel=='all'?`<h3>Where the fuel energy goes</h3><div class="stack">${energyRows.map(r=>`<i style="--k:${r[1]}"></i>`).join('')}</div>${energyRows.map(r=>`<div class="key" style="--k:${r[1]}"><i></i><span>${r[0]}</span><b></b></div>`).join('')}`
+ :PATH.includes(sel)?`<h3>Gas temperature along the way, °C</h3><div class="temps">${[['Compressed','com gt'],['Firing','bur gt'],['Exhaust','tur gt'],['Stack','hrsg gt']].map(t=>`<div class="${t[1].split(' ').includes(sel)?'hi':''}"><b></b><i></i><small>${t[0]}</small></div>`).join('')}</div>`:'')}
 function panels(){
- const p=PARTS[sel],h=heat();$('part').innerHTML=`<h2 style="font-size:19px;color:#fff">${p.n}</h2><p>${p.d}</p>`+p.r().map(r=>`<div class="row"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
- $('mw').textContent=fmt(total());$('split').textContent=`Gas turbine ${fmt(S.mw)}, steam turbine ${fmt(S.st)}`;
- const g=h?S.mw/h*100:0,s=h?Math.min(S.st/h*100,98.5-10-g):0,k=h?10:0,l=h?1.5:0,c=h?100-g-s-k-l:0;
- $('energy').innerHTML=[['Gas turbine power',g,C.amber],['Steam turbine power',s,C.teal],['Cooling towers',c,C.blue],['Stack',k,'#98a3af'],['Other losses',l,C.red]].map(([n,v,q])=>bar(n,v.toFixed(1)+'%',v,q)).join('');
- const tv=[['Compressed',comp(),C.teal],['Firing',fire(),C.red],['Exhaust',exh(),C.amber],['Stack',on()?110:lerp(30,80,S.rpm/3000),C.blue]];
- $('temps').innerHTML=tv.map(([n,v,k],i)=>{const h=Math.max(2,v/1400*74),X=13+i*65;return `<rect x="${X+16}" y="${96-h}" width="24" height="${h}" fill="${k}"/><text x="${X+28}" y="${90-h}" fill="#eef2f5" font-size="14" text-anchor="middle">${fmt(v)}</text><text x="${X+28}" y="114" fill="#98a3af" font-size="13" text-anchor="middle">${n}</text>`}).join('');
- G.forEach((g,i)=>{const v=g[2]();gb[i].textContent=g[3]?v.toFixed(1):fmt(v);gv[i].setAttribute('stroke',g[4]());gv[i].setAttribute('stroke-dasharray',clamp(v/g[1]*100,0,100)+' 200')});
- const A={gt:[mw(S.mw),S.mode=='run'?C.teal:S.mode=='trip'?C.red:C.amber],hrsg:[fmt(steam())+' kg/s',S.q>45?C.teal:C.red],st:[mw(S.st),S.sm=='trip'?C.red:S.sm=='run'&&S.st>1?C.teal:C.amber],cool:[fmt(S.cw)+'% flow',S.cw>90?C.teal:C.amber],yard:[mw(total()*.98),total()>1?C.teal:C.red]};
- for(const b of $('areas').children){const [v,k]=A[b.dataset.k];b.lastChild.textContent=v;b.firstChild.style.setProperty('--k',k)}
- $('odo').innerHTML=[...S.mwh.toFixed(2).padStart(7,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');
- const P=hist.map((v,i)=>`${(i*4.5).toFixed(1)} ${(60-v/450*54).toFixed(1)}`).join('L'),[a,b]=$('trend').children;a.setAttribute('d',`M0 64L${P}L270 64Z`);b.setAttribute('d','M'+P);
- $('clock').textContent=new Date().toLocaleTimeString('en-GB')}
+ if(built!=sel)build();
+ const p=PARTS[sel],h=heat(),part=$('part');p.r().forEach((r,i)=>setText(part.querySelectorAll('.row b')[i],r[1]));
+ if(sel=='all'){const g=h?S.mw/h*100:0,s=h?Math.min(S.st/h*100,98.5-10-g):0,k=h?10:0,l=h?1.5:0,v=[g,s,h?100-g-s-k-l:0,k,l];
+  part.querySelectorAll('.stack i').forEach((e,i)=>e.style.width=`calc(${v[i].toFixed(1)}% - 2px)`);part.querySelectorAll('.key b').forEach((e,i)=>setText(e,v[i].toFixed(1)+'%'))}
+ else if(PATH.includes(sel)){const v=[comp(),fire(),exh(),on()?110:lerp(30,80,S.rpm/3000)];part.querySelectorAll('.temps div').forEach((e,i)=>{setText(e.children[0],fmt(v[i]));e.children[1].style.height=Math.max(2,v[i]/1400*56)+'px'})}
+ setText($('mw'),fmt(total()));
+ const y=v=>(83.5-v/450*84).toFixed(1),L=f=>hist.map((v,i)=>`${i*4.5} ${y(f(v))}`),a=L(v=>v[0]),b=L(v=>v[0]+v[1]),tr=$('trend').children;
+ tr[1].setAttribute('d',`M0 84L${a.join('L')}L270 84Z`);tr[2].setAttribute('d',`M${a.join('L')}L${[...b].reverse().join('L')}Z`);tr[3].setAttribute('d','M'+a.join('L'));tr[4].setAttribute('d','M'+b.join('L'));
+ const at=look<0?[S.mw,S.st]:hist[look];tr[5].toggleAttribute('hidden',look<0);if(look>=0){tr[5].setAttribute('x1',look*4.5);tr[5].setAttribute('x2',look*4.5)}
+ setText($('ago'),look<0?'1 minute ago':look==60?'Now':`${60-look} s ago: ${mw(at[0]+at[1])}`);$('split').querySelectorAll('b').forEach((e,i)=>setText(e,mw(at[i])));
+ G.forEach((g,i)=>{const v=g[3](),hot=v>g[5][0][1],[e,t,f]=lims[i];setText(t,v.toFixed(g[4]));e.classList.toggle('hot',hot);f.style.width=clamp(v/g[2]*100,1,100)+'%';f.style.setProperty('--k',hot?C.red:C.teal)});
+ const A={all:[mw(total()),S.mode=='run'&&S.sm=='run'?C.teal:S.mode=='trip'||S.sm=='trip'?C.red:C.amber],gas:[fuel().toFixed(1)+' kg/s',on()?C.teal:'#77828e'],gt:[mw(S.mw),S.mode=='run'?C.teal:S.mode=='trip'?C.red:C.amber],hrsg:[fmt(steam())+' kg/s',S.q>45?C.teal:C.amber],st:[mw(S.st),S.sm=='trip'?C.red:S.sm=='run'&&S.st>1?C.teal:C.amber],cool:[fmt(S.cw)+'% flow',S.cw>90?C.teal:C.amber],yard:[mw(total()*.98),total()>1?C.teal:C.amber],water:[fmt(rejected()/2.45*1.25)+' kg/s',C.teal],ctl:[`${+on()+(S.st>1)} of 2 units`,C.teal]};
+ for(const e of $('tabs').children){const [v,k]=A[e.dataset.k];setText(e.lastChild,v);e.firstChild.style.setProperty('--k',k)}
+ const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild;q.hidden=!n[3];if(n[3]){q.dataset.f=n[3];setText(q,$(n[3]).textContent)}}
+ safeTop=n?al.offsetTop+al.offsetHeight+4:46;
+ $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');
+ $('odo').innerHTML=[...S.mwh.toFixed(1).padStart(6,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');
+ setText($('clock').lastElementChild,new Date().toLocaleTimeString('en-GB'))}

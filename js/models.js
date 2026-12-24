@@ -1,16 +1,19 @@
 /* ---------- Blender models ----------
    loadModel(url, sort) gives {part: [meshes]} or null when there is no usable file, so the placeholder shapes stay.
    Mesh matrices are relative to the model origin. The page always works without any file in models/ */
-const glbLoader='https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/loaders/GLTFLoader.js';
+const glbCode='https://cdn.jsdelivr.net/npm/three@0.159.0/examples/jsm/';
 
 // Blender object name -> part of the gas turbine. Case, spaces, dots, underscores and .001 endings do not matter
 function gtPart(name){
  const s=name.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[._]\d{3}$/,'').replace(/[^a-z0-9]+/g,' '),has=r=>r.test(s);
+ if(has(/\bframe|\bstands?\b|\bskid/)&&!has(/generator/))return'frame';
+ if(has(/\bduct/)&&has(/intake|inlet|exhaust/))return has(/exhaust/)?'exhaust':'intake';
+ if(has(/exciter/))return'exciter';
  if(has(/bearing/)){const n=s.match(/bearings? ?0*(\d+)/);return n?n[1]=='2'?'bearing2':'bearing1':'bearings'}
  if(has(/generator|\bgen\b/))return has(/rotor|shaft/)?'genRotor':has(/casing|housing|stator/)?has(/lower|bottom/)?'genLower':'genUpper':null;
  if(has(/casing|housing/)&&has(/upper|top/))return'upper';
  if(has(/casing|housing/)&&has(/lower|bottom/))return'lower';
- if(has(/combust|\bcans?\b/))return'cans';
+ if(has(/combust|\bcans?\b/))return has(/upper|top/)?'cansUpper':has(/lower|bottom/)?'cansLower':'cans';
  return has(/shaft|rotor|blade/)?'shaft':null}
 
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
@@ -25,7 +28,8 @@ async function loadModel(url,sort){
  try{const r=await fetch(url);if(!r.ok)throw 0;buf=await r.arrayBuffer();
   if(new TextDecoder().decode(buf.slice(0,4))!='glTF')throw 0}catch{console.info(url+' not found, using the placeholder shapes');return null}
  try{
-  const {GLTFLoader}=await import(glbLoader),root=(await new GLTFLoader().parseAsync(buf,'')).scene,parts={},other=new Set();
+  const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all(['loaders/GLTFLoader.js','libs/meshopt_decoder.module.js'].map(f=>import(glbCode+f)));
+  const root=(await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).parseAsync(buf,'')).scene,parts={},other=new Set();
   root.updateMatrixWorld(true);
   root.traverse(o=>{if(!o.isMesh)return;
    // userData.name is the untouched Blender object name. A mesh without a known name takes the one of its parent
