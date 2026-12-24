@@ -416,6 +416,74 @@ def fence(p, d, a, b_, mat, HF=2.1, gap=.28):
     m = round(l / gap)
     for i in range(m): q = a.lerp(b_, (i + .5) / m); d.box((q.x, q.y, HF / 2 + .06), (.07, .018, HF) if al else (.018, .07, HF), mat, 0)
 
+# ---------- valves, pipe supports and paving of outdoor areas ----------
+X_, Y_, Z_ = Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1))
+def disc(p, M, R0, t, mat, seg=20): p.turn([(-t, R0 - t), (-t, R0 + t), (t, R0 + t), (t, R0 - t)], mat, 0, TAU, seg, M=M)
+def pipework(v, vd, s, feet, H, r, paint=GEN, fine=1):
+    """valves (into part v), their fittings (vd) and pipe supports (s) for pipes at height H with radius r. Foundations are added to feet.
+    fine: below 1 for fewer sides and bolts"""
+    def footing(x, y, w=.5, d=.5, h=.2): feet.append((x, y, w, d, h))
+    def joint(p, M, R0, r0, n, w, mat):
+        """pair of flanges with bolts, plainer than the one above because there are so many"""
+        ax = M.to_3x3() @ X_
+        for k in (-1, 1):
+            a, b = sorted((k * .005, k * w)); p.turn([(a, r0), (a, R0), (b, R0), (b, r0)], mat, 0, TAU, round(18 * fine), M=M)
+            for i in range(n): t = i / n * TAU; p.bolt(M @ Vector((k * w, (R0 + r0) / 2 * cos(t), (R0 + r0) / 2 * sin(t))), ax * k, .032, .045)
+    def ends(c, d, q, l=.36, n=round(8 * fine)):
+        """flange pairs at both ends of a valve or a meter"""
+        for s in (-1, 1): joint(v, stand_on(c + d * s * l, d), q * 1.95, q * .96, n, .042, STEEL)
+    def wheel(c, d, R0=.15):
+        """hand wheel in front of point c"""
+        M = stand_on(c, d); disc(vd, M, R0, .013, FUEL)
+        for i in range(3): a = i / 3 * TAU; vd.rod(c, M @ Vector((0, R0 * cos(a), R0 * sin(a))), .009, FUEL, 5)
+    def valve(c, d=X_, q=r, top='wheel'):
+        c = Vector(c); M = stand_on(c, d); ends(c, d, q)
+        v.solid([(-.33, q * 1.15), (-.24, q * 1.5), (-.11, q * 2.0), (.11, q * 2.0), (.24, q * 1.5), (.33, q * 1.15)], paint, round(20 * fine), M)
+        z = q * 2; v.rod(c + Z_ * (z - .04), c + Z_ * (z + .05), .1, STEEL, 14); v.rod(c + Z_ * z, c + Z_ * (z + .24), .045, STEEL, 10)
+        if top == 'wheel':
+            g = c + Z_ * (z + .28); v.box(g, (.17, .19, .15), paint, .02); vd.rod(g, g - Y_ * .26, .02, BRIGHT, 8); wheel(g - Y_ * .26, -Y_)
+        elif top == 'motor': # gas driven cylinder that shuts the valve in an emergency
+            g = c + Z_ * (z + .36); e = Vector((d.y, d.x, 0)) if d.x else X_; v.box(g, (.3, .3, .3), paint, .03)
+            for s, l, q2 in ((-1, .85, .19), (1, .62, .15)):
+                v.rod(g + e * s * .14, g + e * s * (.14 + l), q2, paint, 20, c=.03)
+                for k in (.18, .1 + l): disc(v, stand_on(g + e * s * k, e), q2 + .005, .022, STEEL, 20)
+            vd.rod(g + Z_ * .15, g + Z_ * .24, .06, FUEL, 14, c=.01); v.box(g + Z_ * .06 - Y_ * .0 + Vector((.24, 0, .0)), (.22, .26, .3), DARK, .02)
+            v.rod(g + Vector((.32, .34, -.1)), g + Vector((.32, .34, .62)), .1, STEEL, 16, c=.05) # gas bottle for the drive
+    def regulator(c, q=r, spring=True):
+        """lowers the pressure: globe body with a wide diaphragm on top"""
+        c = Vector(c); M = stand_on(c, X_); ends(c, X_, q); z = c.z
+        v.solid([(-.33, q * 1.15), (-.24, q * 1.8), (-.1, q * 2.35), (.1, q * 2.35), (.24, q * 1.8), (.33, q * 1.15)], STEEL, 20, M)
+        U = UP(c.x, c.y, z); v.solid([(.28, .13), (.36, .13), (.37, .08), (.56, .08)], STEEL, 16, U)
+        v.solid([(.54, .1), (.57, .3), (.62, .37), (.665, .4), (.715, .4), (.76, .37), (.82, .28), (.85, .1)], paint, 28, U); v.turn([(.67, .39), (.67, .425), (.71, .425), (.71, .39)], STEEL, 0, TAU, 28, M=U)
+        for i in range(12): a = i / 12 * TAU; v.bolt((c.x + .385 * cos(a), c.y + .385 * sin(a), z + .72), Z_, .02, .035)
+        v.solid([(.84, .085), (1.12, .085), (1.13, .1), (1.17, .1), (1.2, .05), (1.24, .03)] if spring else [(.84, .085), (.94, .085), (.97, .05)], STEEL, 16, U)
+        vd.pipe([c + Vector((.12, -.3, .66)), c + Vector((.12, -.5, .66)), c + Vector((.12, -.5, .1)), c + Vector((.52, -.5, .1)), c + Vector((.52, -.12, .04))], .014, BRIGHT, .08, 6) # senses the pressure behind it
+    def slam(c, q=r):
+        """shuts by itself when the pressure gets too high"""
+        c = Vector(c); valve(c, X_, q, None); g = c + Z_ * .56; v.box(g, (.3, .28, .3), DARK, .025); v.rod(g + Vector((-.1, 0, .15)), g + Vector((-.1, 0, .32)), .09, paint, 16, c=.02)
+        vd.rod(g - Y_ * .14, g - Y_ * .16, .08, SIGN, 16); vd.box(g + Vector((.12, -.16, .05)), (.03, .03, .3), FUEL, .006)
+        vd.pipe([g + Vector((-.1, 0, .32)), g + Vector((-.1, 0, .42)), g + Vector((-.1, .3, .42)), g + Vector((-.1, .3, -.5))], .012, BRIGHT, .06, 6)
+    def tee(c, d, q, l=.36): c = Vector(c); d = Vector(d); v.rod(c - d * l, c + d * l, q * 1.22, STEEL, 20, c=.015)
+    def saddle(x, y, q=r, z=H, along=X_):
+        """foot under a pipe"""
+        footing(x, y); s.box((x, y, .1 + (z - q - .06) / 2), (.1, .1, z - q - .2), FRAME, .008); s.box((x, y, .215), (.24, .24, .03), FRAME, 0)
+        s.box((x, y, z - q - .04), (.18, .34, .06) if along == X_ else (.34, .18, .06), FRAME, .008)
+        M = stand_on((x, y, z), along); s.turn([(-.05, q * .98), (-.05, q + .025), (.05, q + .025), (.05, q * .98)], FRAME, 0, TAU, round(20 * fine), M=M)
+    def gauge(p, c, h=.22):
+        """pressure gauge on a short pipe, faces the camera"""
+        c = Vector(c); p.rod(c, c + Z_ * h, .012, BRIGHT, 6); g = c + Z_ * (h + .07); p.rod(g + Y_ * .02, g - Y_ * .025, .08, DARK, 16); p.rod(g - Y_ * .02, g - Y_ * .032, .066, SIGN, 16)
+    def sender(p, c, h=.2):
+        """measuring head with a cable"""
+        c = Vector(c); p.rod(c, c + Z_ * h, .02, BRIGHT, 8); p.rod(c + Z_ * h, c + Z_ * (h + .15), .06, paint, 14, c=.012); p.rod(c + Vector((-.09, 0, h + .09)), c + Vector((.09, 0, h + .09)), .045, paint, 12, c=.01)
+    return joint, ends, wheel, valve, regulator, slam, tee, saddle, gauge, sender
+
+def paving(g, XA, XB, YA, YB, nx, ny, areas, z, mat, paved_mat):
+    """ground in small squares, so that shadows can be baked into it. areas = (x0, x1, y0, y1) with the other material"""
+    dx, dy = (XB - XA) / nx, (YB - YA) / ny; grid = [(i, j) for j in range(ny) for i in range(nx)]; row = nx + 1
+    paved = lambda i, j: any(x0 < XA + (i + .5) * dx < x1 and y0 < YA + (j + .5) * dy < y1 for x0, x1, y0, y1 in areas); quad4 = lambda i, j: (j * row + i, j * row + i + 1, (j + 1) * row + i + 1, (j + 1) * row + i)
+    V = [(XA + i * dx, YA + j * dy, z) for j in range(ny + 1) for i in range(row)]
+    g.add(V, [quad4(*q) for q in grid if not paved(*q)], mat); g.add(V, [quad4(*q) for q in grid if paved(*q)], paved_mat)
+
 # ---------- shading baked into vertex colours, then export ----------
 def group(o): return o.parent.name if o.parent else o.name.removesuffix(' bolts')
 def finish(name, reach=.9, shades=lambda o, q: group(o) == group(q), tint=None):

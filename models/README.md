@@ -1,10 +1,10 @@
 # Models
 
-Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb`, `switchyard.glb` and `gas-supply.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
+Put GLB files exported from Blender here. The page looks for `gas-turbine.glb`, `steam-turbine.glb`, `boiler.glb`, `cooling-towers.glb`, `switchyard.glb`, `gas-supply.glb` and `water.glb` when it opens. If a file is missing or broken, the placeholder shapes stay and the browser console says why.
 
 Each file is built by the script with the same name in `blender/`. To change a model, do one of these:
 
-- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard` or `npm run model:supply` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
+- Edit the script and run `npm run model:gas`, `npm run model:steam`, `npm run model:boiler`, `npm run model:cooling`, `npm run model:yard`, `npm run model:supply` or `npm run model:water` (`npm run model` does all). It needs Blender on the command line as `blender`. This also rewrites the `.blend` file.
 - Open the `.blend` file in Blender, edit it and export with the settings below. Running the script later overwrites such edits.
 
 ## Object names in `gas-turbine.glb`
@@ -90,6 +90,19 @@ The file holds one tower and the pump station. The page draws the tower twice an
 - A material with the name `Fire tube` glows while the gas turbine runs.
 - The page adds the gas pipes, also the coil inside the heater. They get darker when the gas turbine burns less gas.
 
+## Object names in `water.glb`
+
+| Object name | X-ray |
+|---|---|
+| `Clarifier walls`, `Sand filter shells`, `Ion exchanger shells`, `Water hall shell`, `Pure water tank shells` | fades |
+| `Clarifier mud`, `Clarifier 1 scraper`, `Clarifier 2 scraper`, `Sand filter layers`, `Ion exchanger layers`, `Pure water level` (custom property `inside` = true) | appears |
+| `Clarifier 1 bridge`, `Clarifier 2 bridge`, `Clarifier fittings` | stays solid |
+| `Intake ...`, `Chemical ...`, `Clear water basin`, `Water pumps`, `Water valves`, `Water pipe supports`, `Water switch cabinets`, `Sand filter fittings`, `Ion exchanger fittings`, `Reverse osmosis ...`, `Water hall frame`, `Pure water tank ...`, `Reservoir ...`, `Water plant ground`, `Water plant signs` | stays solid |
+
+- The bridge and the scraper with the same number turn together around the middle of their clarifier. Model them pointing along +X.
+- A material called `Water` becomes see-through on the page.
+- The page adds the pipes with moving water, the water surfaces and the reservoir.
+
 ## Rules for all files
 
 - A part missing from the file keeps its placeholder, so you can export one part at a time.
@@ -110,6 +123,7 @@ The file holds one tower and the pump station. The page draws the tower twice an
 
 - Switchyard: the world origin is on the floor under the gas turbine, so X is the same as on the page. Transformers at X -24, Y 0 and 26. The middle of the bays is at Y 2.5 and 24.5, with phases 3 m apart. Gantries at X -36.5 and -55.5, busbar at X -46, Z 6.3. The page's wires run at Z 4.4 through the bays and end at the bushings (X -24.5, Z 5.4), at the gantries (X -34.95 and -57.05, Z 8.7), at the station transformer (X -40.25, Y 13.5, Z 3.2) and at the pylons (X -72, -112 and -156, Z 17).
 - Gas supply: the world origin is on the floor under the gas turbine, as in the switchyard. The station covers X 14.6 to 39.6 and Y -36.4 to -21.8. The page's pipes run at Z 1.2: inlet at Y -29.5, filters and meters at Y -28.3 and -30.7, pressure control at Y -27.8, -29.5 and -31.2. The heater nozzles are at X 25.85 (in) and 24.55 (out), Y -31.5, Z 2. The pipe to the gas turbine leaves at Y -24.4, Z 0.4 and goes under the road at X 2.75.
+- Water: the world origin is on the floor under the gas turbine, as in the switchyard. The paved area covers X 46.9 to 75.9 and Y -12 to 13.8. Clarifiers at X 52 and 62, Y -4.5, water level at Z 1.95. Sand filters at X 56, 58.1, 60.2 and 62.3, Y 3.7. Pure water tanks at X 52.6 and 58.2, Y 9. The page's pipes: raw water along X 74.7 and Y -10.6 at Z 0.7, clear water along Y 1.7 at Z 2.1 (to the filters) and Z 0.95 (from the filters), pure water over the tanks at Z 7.1. The pipe to the boiler goes under the ground at X 46.95, Y 9, the one to the cooling towers at X 47.5, Y 5.6.
 
 ## Export
 

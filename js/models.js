@@ -81,6 +81,21 @@ function gsPart(name){
  if(has(/vent|drain|tank/))return'gsVent';
  return has(/valve|regulator|pipe|skid/)?'gsLines':null}
 
+// object name -> part of the water area
+function wtPart(name){
+ const s=plainName(name),has=r=>r.test(s);
+ if(has(/ground|\bsigns?\b|reservoir/))return'wtGround';
+ if(has(/clarifier/)){const n=s.match(/clarifier 0*(\d+)/);return n&&has(/bridge|scraper/)?'wtBridge'+n[1]:has(/wall/)?'wtClar':'wtClarParts'}
+ if(has(/intake/))return'wtIntake';
+ if(has(/chemical/))return'wtChem';
+ if(has(/basin/))return'wtBasin';
+ if(has(/sand filter/))return has(/shell/)?'wtVessels':'wtFilters';
+ if(has(/ion exchanger/))return has(/shell/)?'wtIonShell':'wtIon';
+ if(has(/osmosis|\bhall\b/))return has(/shell/)?'wtHall':'wtRo';
+ if(has(/\btanks?\b|pure water level/))return has(/shell/)?'wtTanks':'wtTankParts';
+ if(has(/pumps?\b|cabinet/))return'wtPumps';
+ return has(/valve|pipe/)?'wtPipes':null}
+
 // one mesh -> two that share the vertices, by the centre of each triangle. first(v) says which side
 function splitMesh(mesh,first){
  const g=mesh.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count,out=[[],[]],v=new THREE.Vector3(),c=new THREE.Vector3();
