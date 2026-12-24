@@ -56,5 +56,4 @@ The scripts are classic scripts that share top-level names, so load order matter
 - With a recording, the state for a time comes from that time alone, so jumping back and forth always gives the same picture
 
 ## Next steps
-1. Check performance on a real phone
-2. Live data: let new readings fill `S` the way `setTime()` does. It needs to be known which system the sensors report to
+1. Live data: let new readings fill `S` the way `setTime()` does. It needs to be known which system the sensors report to
