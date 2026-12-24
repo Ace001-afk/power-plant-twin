@@ -1,0 +1,37 @@
+# Power plant twin
+
+Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScript with Three.js r159 (UMD build from a CDN). No build step, no framework.
+
+## Commands
+- `npm start` serves the site on port 5173
+- `npm run check` checks JavaScript syntax
+
+## Files
+- `index.html`: page structure, loads the scripts in order
+- `css/style.css`: all styles. Phone layout first, desktop from 1080px
+- `js/simulation.js`: state `S` and `step(dt)`. Live sensor data should replace `step`
+- `js/panels.js`: gauges, charts, event log, `PARTS` (areas, texts, readings, camera views), `TOUR`
+- `js/scene.js`: `buildScene()`, all 3D geometry, camera, and `go(dt)`, which draws each frame
+- `js/main.js`: buttons, tour timer, main loop
+- `models/`: GLB exports from Blender (none yet)
+- `archive/gas-turbine-hall.html`: first demo, one turbine hall in a single file
+
+The scripts are classic scripts that share top-level names, so load order matters and names must be unique across files.
+
+## Conventions
+- 1 unit is about 1 m, simplified and not to scale. X runs along the shafts, +Z faces the default camera
+- Gas turbine shaft: y 3, z 0. Steam turbine shaft: y 5.6, z -26
+- Static parts go through `box`, `cyl`, `lie`, `beam` and `seg`, which batch into instanced meshes. Do not add hundreds of single meshes: it must run on phones
+- `ghosts` controls materials that fade for X-ray or when the camera enters an area
+- Look: dark gunmetal and brushed steel. Amber = fuel and selection, teal = healthy, blue = water, white = steam, red = fault only
+- Text on the page is plain English, 13px or larger
+
+## Behaviour to keep
+- Bearing 2 fault: alarm at 9.3 mm/s, gas turbine trips at 14.7 mm/s, then steam falls and the steam turbine stops
+- Cooling pump fault: alarm at 120 mbar, steam turbine trips at 200 mbar, gas turbine keeps running
+- All readings are simulated and the page says so
+
+## Next steps
+1. Replace placeholder shapes with Blender GLB models, gas turbine first (part names in `models/README.md`)
+2. Check performance on a real phone
+3. Connect real or recorded sensor data in place of `step`

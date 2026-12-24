@@ -1,0 +1,10 @@
+{
+  "name": "power-plant-twin",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Interactive 3D digital twin demo of a combined cycle gas power plant",
+  "scripts": {
+    "start": "npx --yes serve -l 5173 .",
+    "check": "for f in js/*.js; do node --check $f || exit 1; done"
+  }
+}

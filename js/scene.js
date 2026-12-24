@@ -1,0 +1,278 @@
+/* ---------- 3D ---------- */
+let go=()=>{},view=()=>{};
+function pick(k,keep){if(!keep)tour=-1;sel=k;view(k);ui()}
+const buildScene=()=>{
+const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
+R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.32;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
+const sc=new T.Scene();sc.fog=new T.Fog('#111419',150,420);
+const cam=new T.PerspectiveCamera(36,1,.4,700);
+{ // studio strip lights reflected in the metal
+ const e=new T.Scene();e.background=new T.Color('#14181d');
+ for(const [x,y,z,w,h,i] of [[0,12,0,26,3,9],[-14,5,9,3,9,4],[14,4,9,4,8,3],[0,6,-14,22,2,5]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i*1.06),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)}
+ sc.environment=new T.PMREMGenerator(R).fromScene(e,.03).texture}
+sc.add(new T.HemisphereLight('#aebccb','#15181c',.7));
+const key=new T.DirectionalLight('#fff3e2',2.6);key.position.set(9,20,13);sc.add(key.target);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-17,right:17,top:15,bottom:-13,near:1,far:260});key.shadow.bias=-.0006;key.shadow.normalBias=.04;sc.add(key);
+const std=(c,m=.85,r=.42)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
+const M={steel:std('#8d97a2'),dark:std('#2b3037',.6,.6),mid:std('#4b535d',.75,.5),shaft:std('#cfd6dc',1,.22),block:std('#262b32',.45,.7),conc:std('#1d2126',.1,.9)};
+const lineM=new T.LineBasicMaterial({color:'#8d9aa8',transparent:true,opacity:.28});
+const add=(g,m,x=0,y=0,z=0,p=sc,edge)=>{const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=o.receiveShadow=true;p.add(o);if(edge)o.add(new T.LineSegments(new T.EdgesGeometry(g,30),lineM));return o};
+// static parts are collected and drawn in a few instanced batches, which keeps phones fast
+const UG={b:new T.BoxGeometry(1,1,1),c:new T.CylinderGeometry(1,1,1,28)},bins=new Map(),ln=[],q0=new T.Quaternion(),mx=new T.Matrix4();
+const put=(g,m,p,s,q=q0)=>{const id=g+m.uuid;if(!bins.has(id))bins.set(id,[UG[g],m,[]]);bins.get(id)[2].push(new T.Matrix4().compose(new T.Vector3(...p),q,new T.Vector3(...s)))};
+const seg=(...a)=>ln.push(...a);
+const box=(w,h,d,x,y,z,m=M.block,edge=true)=>{put('b',m,[x,y+h/2,z],[w,h,d]);if(!edge)return;const X=[x-w/2,x+w/2],Y=[y,y+h],Z=[z-d/2,z+d/2];
+ for(const i of [0,1])for(const j of [0,1]){seg(X[0],Y[i],Z[j],X[1],Y[i],Z[j]);seg(X[i],Y[0],Z[j],X[i],Y[1],Z[j]);seg(X[i],Y[j],Z[0],X[i],Y[j],Z[1])}};
+const cyl=(r,h,x,y,z,m=M.steel)=>put('c',m,[x,y+h/2,z],[r,h,r]);
+const qx=new T.Quaternion().setFromAxisAngle(new T.Vector3(0,0,1),Math.PI/2),qz=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),Math.PI/2);
+const lie=(r,l,x,y,z,ax,m=M.steel)=>put('c',m,[x,y,z],[r,l,r],ax=='x'?qx:qz);
+const up=new T.Vector3(0,1,0);
+const beam=(a,b,w,m=M.mid)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),l=d.length();put('b',m,A.add(B).multiplyScalar(.5).toArray(),[w,l,w],new T.Quaternion().setFromUnitVectors(up,d.normalize()))};
+const cylX=(a,b,l,seg=48,open=false)=>new T.CylinderGeometry(b,a,l,seg,1,open).rotateZ(-Math.PI/2);
+const AX=3;
+// floor
+{const k=document.createElement('canvas');k.width=k.height=256;const g=k.getContext('2d');g.fillStyle='#14171b';g.fillRect(0,0,256,256);g.strokeStyle='#2c333b';g.lineWidth=2;g.strokeRect(0,0,256,256);g.fillStyle='#4a5560';for(const [x,y] of [[0,0],[250,0],[0,250],[250,250]])g.fillRect(x,y,6,6);
+ const t=new T.CanvasTexture(k);t.wrapS=t.wrapT=T.RepeatWrapping;t.repeat.set(175,175);t.anisotropy=8;t.colorSpace=T.SRGBColorSpace;
+ const f=add(new T.PlaneGeometry(700,700).rotateX(-Math.PI/2),new T.MeshStandardMaterial({map:t,metalness:.35,roughness:.6}));f.castShadow=false}
+box(24.5,.45,7.4,.4,0,0,M.conc);
+const glowLine=(c,o=1)=>new T.MeshBasicMaterial({color:c,transparent:true,opacity:o});
+for(const z of [-3.9,3.9]){const o=add(new T.BoxGeometry(24.9,.03,.06),glowLine(z>0?C.amber:'#dfe8ef',.8),.4,.02,z);o.castShadow=false}
+
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+const lamps=[],ghosts=[];
+{ // land outside the fence: low dark blocks that fade into the haze
+ for(let x=-190;x<=200;x+=9)for(let z=-190;z<=120;z+=9){if(x>-82&&x<94&&z>-86&&z<48||x<-60&&z>-34&&z<8||rnd()<.35)continue;const w=3+rnd()*4.5,d=3+rnd()*4.5,h=1+rnd()*rnd()*(z<-60?12:6);box(w,h,d,x+rnd()*3,0,z+rnd()*3,M.block,rnd()<.4);if(rnd()<.6)box(w*.55,.5,d*.55,x+rnd()*2,h,z+rnd()*2,M.dark,false)}
+ const F=[[-76,-80],[88,-80],[88,42],[-76,42]];F.forEach(([x,z],i)=>{const [a,b]=F[(i+1)%4];for(const y of [.1,1.2,2.2])seg(x,y,z,a,y,b);const n=Math.round(Math.hypot(a-x,b-z)/4);for(let j=0;j<n;j++){const X=lerp(x,a,j/n),Z=lerp(z,b,j/n);seg(X,0,Z,X,2.4,Z)}});
+}
+const road=std('#23282e',.2,.85),edgeL=glowLine(C.amber,.75);
+const flat=(w,d,x,z,y,m)=>{const o=new T.Mesh(new T.PlaneGeometry(w,d).rotateX(-Math.PI/2),m);o.position.set(x,y,z);o.receiveShadow=true;sc.add(o);return o};
+for(const [x,z,w,d] of [[6,17.5,164,5],[6,-40,164,5],[-31,-11,5,52],[42.5,-11,5,52],[-60,-11,4,52]]){flat(w,d,x,z,.03+(w>d?.01:0),road);
+ for(const s of [-1,1]){w>d?flat(w,.14,x,z+s*(d/2-.3),.07,edgeL):flat(.14,d,x+s*(w/2-.3),z,.07,edgeL)}
+ const L=Math.max(w,d);for(let i=-L/2+4;i<L/2;i+=11){const X=w>d?x+i:x+w/2+.7,Z=w>d?z-d/2-.7:z+i;cyl(.07,4.6,X,0,Z,M.mid);lamps.push(X,4.7,Z)}}
+// glass halls: solid frame, see-through skin that clears when you go inside
+const skin=(keys,base)=>{const m=new T.MeshStandardMaterial({color:'#3d4650',metalness:.6,roughness:.35,transparent:true,opacity:base,depthWrite:false});ghosts.push({m,keys,base,v:base});return m};
+const hall=(x0,x1,z0,z1,h,m,keys)=>{const mF=std('#59636e',.7,.5);mF.transparent=true;ghosts.push({m:mF,keys,base:1,v:1,on:.16,x:.4});const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;put('b',m,[cx,h/2,cz],[w,h,d]);
+ const n=Math.round(w/5.5);for(let i=0;i<=n;i++){const x=lerp(x0,x1,i/n);for(const z of [z0,z1])box(.32,h,.32,x,0,z,mF);box(.22,.5,d,x,h,cz,mF)}
+ for(const z of [z0,z1]){box(w,.4,.36,cx,h,z,mF);box(w,.18,.2,cx,h*.55,z,mF,false)}box(w,.3,.3,cx,h+.3,cz,mF,false);
+ for(const z of [z0+.7,z1-.7])box(w,.35,.3,cx,h-2,z,mF,false);box(1,.9,d-1.4,x0+w*.78,h-1.7,cz,mF)};
+const sA=skin(['gt'],.34),sB=skin(['st'],.34);
+hall(-18,9.6,-8.4,9,13,sA,['gt']);hall(-19,15,-33.5,-18.5,13,sB,['st']);
+// air filter house behind the gas turbine hall
+box(8,5,3.6,-1.3,6.6,-11,M.mid);for(let i=0;i<8;i++)box(8.1,.09,3.7,-1.3,6.9+i*.58,-11,M.dark,false);for(const x of [-4.8,2.2])for(const z of [-9.7,-12.3])box(.35,6.6,.35,x,0,z,M.mid);
+// ---- heat recovery boiler and stack
+const hot2=(a,b,t)=>new T.Color(a).lerp(new T.Color(b),t);
+const mH=std('#6d7782',.75,.42);mH.transparent=true;ghosts.push({m:mH,keys:['hrsg'],base:1,v:1,on:.3,x:.05});
+{const w=[[14.8,.6,8.6,3.1],[18.5,.6,17.5,4.2]],v=[];const c=(i,s,t)=>[w[i][0],t?w[i][2]:w[i][1],s*w[i][3]];
+ const Q=(a,b,c,d)=>v.push(...a,...b,...c,...a,...c,...d);Q(c(0,1,0),c(1,1,0),c(1,1,1),c(0,1,1));Q(c(1,-1,0),c(0,-1,0),c(0,-1,1),c(1,-1,1));Q(c(0,1,1),c(1,1,1),c(1,-1,1),c(0,-1,1));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.computeVertexNormals();const m=mH;m.side=2;add(g,m)}
+box(17.5,16.9,8.4,27.3,.6,0,mH);
+for(let i=0;i<=5;i++){const x=18.7+i*3.45;for(const z of [-4.5,4.5])box(.36,19.5,.36,x,0,z,M.mid);box(.3,.3,9.3,x,19.2,0,M.mid,false)}
+for(const y of [6,11.5,17.6])for(const z of [-5.1,5.1]){box(17.6,.12,1.2,27.3,y,z,M.dark);for(const q of [.55,1.1])seg(18.5,y+q,z+Math.sign(z)*.6,36.1,y+q,z+Math.sign(z)*.6);for(let x=18.5;x<=36.2;x+=1.76)seg(x,y,z+Math.sign(z)*.6,x,y+1.1,z+Math.sign(z)*.6)}
+for(const [x,r] of [[21.5,1],[27,.8],[32.5,.7]]){lie(r,7.6,x,19.2,0,'z',M.steel);cyl(.16,1.7,x,17.5,2,M.steel);cyl(.16,1.7,x,17.5,-2,M.steel)}
+{const X=[20,21,22.4,23.4,25,26,27.4,28.4,30,31,32.4,33.4],im=new T.InstancedMesh(new T.CylinderGeometry(.085,.085,14.6,6),new T.MeshBasicMaterial({toneMapped:false}),X.length*20);let k=0;for(const x of X)for(let i=0;i<20;i++){im.setMatrixAt(k,mx.makeTranslation(x,8.8,-3.7+i*.39));im.setColorAt(k++,x<26.5?hot2('#ff5a1a','#c2478f',(x-20)/6.5):hot2('#a04bb0','#2f8fe0',(x-26.5)/7))}sc.add(im)}
+box(2.6,9,5,37.2,1,0,M.mid);cyl(2.1,36,41,0,0,M.steel);for(const y of [9,18,27,35.5])cyl(2.3,.35,41,y,0,M.dark);cyl(2.7,.15,41,30,0,M.dark);
+// ---- steam turbine train
+const SY=5.6,SZ=-26;
+box(30,.5,8,-1.5,2.9,SZ,M.conc);for(let x=-15;x<=12;x+=4.5)for(const z of [-3.2,3.2])box(.7,2.9,.7,x,0,SZ+z,M.conc);
+box(7,2.8,6.6,-1,.1,SZ,M.mid);for(const z of [-3.5,3.5])for(const x of [-3,1])lie(.55,.8,x,1.4,SZ+z,'z',M.steel);
+// supports
+for(const x of [-8.6,-4.9,.6,2.9,5.6,8.4])for(const z of [-1.1,1.1])box(.5,x<-3?1:1.35,.6,x,.45,z,M.mid);
+// halves of a lathe body along X
+const xrayU={k:{value:0}};
+const xrayMat=c=>new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:2,uniforms:{k:xrayU.k,c:{value:new T.Color(c)}},
+ vertexShader:'varying vec3 n,v;void main(){vec4 p=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=normalize(-p.xyz);gl_Position=projectionMatrix*p;}',
+ fragmentShader:'varying vec3 n,v;uniform vec3 c;uniform float k;void main(){float f=pow(1.-abs(dot(normalize(n),normalize(v))),2.4);gl_FragColor=vec4(c*(f*.85+.035)*k,1.);}'});
+const XB=xrayMat('#79c7ff'),XA=xrayMat('#ffb65c'),XT=xrayMat('#58e8c8');
+const solids=[],lids=new T.Group(),base=new T.Group();sc.add(lids,base);lids.position.y=base.position.y=AX;
+const caseMat=c=>{const m=std(c);m.side=2;solids.push(m);return m};
+const mA=caseMat('#8b95a0'),mB=caseMat('#a3885d'),mC=caseMat('#737d88'),mG=caseMat('#59636e');
+const body=(pts,m,x,L=lids,B=base,seg=40)=>[[Math.PI,L],[0,B]].forEach(([s,g])=>{const geo=new T.LatheGeometry(pts.map(([X,r])=>new T.Vector2(r,X)),seg,s,Math.PI).rotateZ(-Math.PI/2);add(geo,m,0,0,0,g);const q=new T.Mesh(geo,x);g.add(q)});
+const ribs=(a,b,n,r)=>{const o=[];for(let i=0;i<n;i++){const x=lerp(a,b,i/(n-1)),q=r(x);o.push([x-.05,q],[x-.05,q+.12],[x+.05,q+.12],[x+.05,q])}return o};
+// tips and hubs of the gas path
+const tip=x=>x<3.2?lerp(1.8,1.3,clamp((x+.2)/3.4,0,1)):x<4.6?1.35:lerp(1.42,2.05,clamp((x-4.6)/2,0,1));
+const hub=x=>x<3.2?lerp(.85,1.1,clamp((x+.2)/3.4,0,1)):x<4.6?1:x<6.6?1.02:lerp(1,.55,clamp((x-6.6)/3,0,1));
+body([[-.4,2.1],[-.2,2.1],[-.2,1.95],...ribs(.05,3,6,x=>tip(x)+.14),[3.2,1.46]],mA,XB);
+body([[3.2,1.46],[3.2,2.05],[3.35,2.05],[3.5,1.92],[4.35,1.92],[4.5,2.05],[4.65,2.05],[4.65,1.62]],mB,XA);
+body([[4.65,1.62],...ribs(4.9,6.4,4,x=>tip(x)+.16),[6.6,2.25],[6.6,2.42],[6.75,2.42],[6.75,2.2]],mC,XA);
+body([[6.75,2.2],[8.2,2.45],[8.2,2.6],[8.35,2.6],[8.35,2.47],[10,2.75]],mC,XB);
+body([[-9.35,.5],[-9.35,1.75],[-9.2,1.9],...ribs(-9,-4.4,9,()=>1.9),[-4.2,1.9],[-4.05,1.75],[-4.05,.5]],mG,XT);
+// split-line flanges with bolts
+for(const [a,b,r] of [[-.2,3.2,1.9],[4.7,6.6,2]])for(const z of [-1,1]){add(new T.BoxGeometry(b-a,.12,.2),mA,(a+b)/2,.06,z*r,lids);add(new T.BoxGeometry(b-a,.12,.2),mA,(a+b)/2,-.06,z*r,base)}
+// combustor cans and fuel ring
+const canG=new T.CylinderGeometry(.26,.3,1.25,20),capG=new T.CylinderGeometry(.33,.33,.12,20),fuelM=glowLine(C.amber);
+for(let i=0;i<14;i++){const a=(i+.5)/14*Math.PI*2,g=Math.sin(a)>0?lids:base,h=new T.Group();h.rotation.x=a-Math.PI/2;
+ const q=new T.Group();q.position.set(3.55,2.2,0);q.rotation.z=.85;add(canG,mB,0,0,0,q);q.add(new T.Mesh(canG,XA));add(capG,mA,0,.62,0,q);add(new T.CylinderGeometry(.05,.05,.4,8),M.shaft,0,.85,0,q);h.add(q);g.add(h)}
+for(const [s,g] of [[0,lids],[Math.PI,base]]){const o=add(new T.TorusGeometry(2.88,.065,10,48,Math.PI).rotateY(Math.PI/2),M.shaft,2.75,0,0,g);if(s)o.rotation.x=Math.PI}
+// intake duct, filter house, exhaust stack
+box(1.75,1.4,5,-1.3,.45,0,M.mid);
+{const m=M.mid,w=1.75;for(const z of [-2.35,2.35])box(w,2.4,.3,-1.3,1.85,z,m);box(w,.3,5,-1.3,4.95,0,m);
+ for(const z of [-1.95,1.95])box(w*.96,3.1,.5,-1.3,1.85,z,M.dark);box(w,3.2,3.4,-1.3,5.25,-.6,m);box(3.6,3.2,4.4,-1.3,7.2,-5.4,M.dark);box(w,1.6,2.6,-1.3,7,-2.6,m);
+ for(let i=0;i<7;i++)box(3.66,.08,4.46,-1.3,7.4+i*.42,-5.4,M.mid)}
+add(cylX(1.95,1.95,.3,40,true),M.shaft,-.55,AX,0);
+box(1.7,6,6.4,10.9,.2,0,M.mid);for(let i=0;i<4;i++)box(1.8,.12,6.5,10.9,1.2+i*1.35,0,M.dark);box(3.1,8,6.2,13.3,.6,0,M.mid);
+// exciter, bearings
+add(cylX(.75,.75,1.2),mG,-11,AX,0);box(1.5,1.9,1.3,-11,.45,0,M.mid);
+const bMat=std('#7e8893');
+const bearing=(x,m)=>{box(.75,2,1.7,x,.45,0,M.mid);add(cylX(.72,.72,.62,40),m,x,AX,0);add(cylX(.5,.5,.8,40),M.shaft,x,AX,0)};
+bearing(-9.95,M.steel);bearing(-3.05,bMat);
+// rotor
+const rot=new T.Group();rot.position.y=AX;sc.add(rot);
+add(cylX(.3,.3,19.6,32),M.shaft,-1.6,0,0,rot);add(cylX(.55,.55,.35,32),M.shaft,-2.5,0,0,rot);
+for(let i=0;i<8;i++){const a=i/8*Math.PI*2;add(cylX(.05,.05,.45,8),M.dark,-2.5,Math.cos(a)*.43,Math.sin(a)*.43,rot)}
+add(cylX(1.25,1.25,4,36),std('#b0713a',.9,.4),-6.7,0,0,rot);for(let i=0;i<12;i++){const a=i/12*Math.PI*2;add(new T.BoxGeometry(4.02,.1,.12),M.dark,-6.7,Math.cos(a)*1.24,Math.sin(a)*1.24,rot).rotation.x=a}
+add(new T.LatheGeometry([[-.35,.3],[-.2,.8],[3.2,1.08],[3.3,.8],[4.6,.8],[4.7,1],[6.6,1],[7.2,.35]].map(([x,r])=>new T.Vector2(r,x)),40).rotateZ(-Math.PI/2),std('#7c8691',.9,.35),0,0,0,rot);
+const hot=new T.MeshStandardMaterial({color:'#d18a4a',metalness:.8,roughness:.35,emissive:'#ff5a14',emissiveIntensity:.5});
+const blades=(xs,n,w,mat,to=rot,h=x=>[hub(x)-.04,tip(x)])=>{const im=new T.InstancedMesh(new T.BoxGeometry(1,1,1),mat,xs.length*n),o=new T.Object3D();o.rotation.order='XYZ';let k=0;
+ for(const x of xs)for(let i=0;i<n;i++){const a=(i+(k%2)*.0)/n*Math.PI*2,[h0,h1]=h(x),r=(h0+h1)/2;o.position.set(x,Math.cos(a)*r,Math.sin(a)*r);o.rotation.set(a,.6,0);o.scale.set(w,h1-h0,.03);o.updateMatrix();im.setMatrixAt(k++,o.matrix)}to.add(im)};
+blades(Array.from({length:14},(_,i)=>i*.225),30,.16,std('#b9cad8',.95,.25));blades([5,5.45,5.92,6.4],44,.27,hot);
+// glow sprites
+const gt=(()=>{const k=document.createElement('canvas');k.width=k.height=128;const g=k.getContext('2d'),q=g.createRadialGradient(64,64,0,64,64,64);q.addColorStop(0,'#fff');q.addColorStop(.25,'#ffffff77');q.addColorStop(1,'#fff0');g.fillStyle=q;g.fillRect(0,0,128,128);return new T.CanvasTexture(k)})();
+const glow=(c,s,x,y,z)=>{const o=new T.Sprite(new T.SpriteMaterial({map:gt,color:c,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,depthTest:false}));o.scale.setScalar(s);o.position.set(x,y,z);sc.add(o);return o};
+const gFire=glow('#ff7a26',6,4,AX,0),gBrg=glow('#ff3028',4.4,-3.05,AX,0);
+const lamp=new T.PointLight('#ff3a2c',0,9);lamp.position.set(-3.05,AX+.4,1.9);sc.add(lamp);
+const pulse=add(new T.RingGeometry(.93,1,64).rotateX(-Math.PI/2),new T.MeshBasicMaterial({color:C.red,transparent:true,opacity:0,side:2,depthWrite:false}),-3.05,.5,0);pulse.castShadow=false;
+// pipes with moving flow
+const dash=(()=>{const k=document.createElement('canvas');k.width=64;k.height=4;const g=k.getContext('2d'),q=g.createLinearGradient(0,0,64,0);q.addColorStop(0,'#333');q.addColorStop(.55,'#444');q.addColorStop(.9,'#fff');q.addColorStop(1,'#333');g.fillStyle=q;g.fillRect(0,0,64,4);return k})();
+const flows=[];
+const pipe=(pts,c,r,kind)=>{const cp=new T.CurvePath(),v=pts.map(p=>new T.Vector3(...p)),b=.4;let a=v[0];
+ for(let i=1;i<v.length;i++){if(i==v.length-1){cp.add(new T.LineCurve3(a,v[i]));break}const d0=v[i].clone().sub(v[i-1]).normalize(),d1=v[i+1].clone().sub(v[i]).normalize(),p=v[i].clone().addScaledVector(d0,-b),q=v[i].clone().addScaledVector(d1,b);cp.add(new T.LineCurve3(a,p));cp.add(new T.QuadraticBezierCurve3(p,v[i],q));a=q}
+ const L=cp.getLength(),t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;t.repeat.x=Math.round(L/1.3);const m=new T.MeshBasicMaterial({map:t,color:c});
+ add(new T.TubeGeometry(cp,Math.round(L*7),r,12),m);flows.push([t,m,new T.Color(c),kind])};
+pipe([[21,.75,24.5],[3.2,.75,24.5],[3.2,.75,4.6],[2.75,.75,4.6],[2.75,3,4.6],[2.75,3,2.9]],C.amber,.2,'fuel');
+pipe([[-14,.75,5.2],[-3.05,.75,5.2],[-3.05,.75,2.4],[-3.05,2.2,2.4],[-3.05,2.2,.8]],C.teal,.085,'oil');
+pipe([[-15,.75,4.7],[-9.95,.75,4.7],[-9.95,2.2,4.7],[-9.95,2.2,.8]],C.teal,.085,'oil');
+for(const [z,x] of [[4.4,-7.6],[4.9,-5.6]])pipe([[x,.75,12.4],[x,.75,3],[x,1.6,3],[x,1.6,1.4]],C.blue,.13,'water');
+box(1.6,1.5,2,-15.3,0,5,M.mid);
+
+for(const x of [-9,-6.6,-4.2]){box(2.1,1.6,2.4,x,.2,13.2,M.mid);cyl(.85,.25,x,1.8,13.2,M.dark)}
+// steam turbine shell, rotor and blades
+const lid2=new T.Group(),bas2=new T.Group(),rot2=new T.Group();for(const g of [lid2,bas2,rot2]){g.position.set(0,SY,SZ);sc.add(g)}
+const mL=caseMat('#7f8994'),mP=caseMat('#98826a');
+body([[-5.2,.7],[-5.2,2.2],[-4.7,2.75],...ribs(-4.2,2.2,6,()=>2.8),[2.7,2.75],[3.2,2.2],[3.2,.7]],mL,XB,lid2,bas2);
+body([[4.4,.6],[4.4,1.35],[4.7,1.55],...ribs(5.2,9.2,5,x=>1.55-(x-5.2)*.05),[9.7,1.3],[9.7,.6]],mP,XA,lid2,bas2);
+body([[-14.4,.5],[-14.4,1.7],[-14.2,1.85],...ribs(-13.9,-9.2,8,()=>1.85),[-8.9,1.85],[-8.7,1.7],[-8.7,.5]],mG,XT,lid2,bas2);
+add(new T.TubeGeometry(new T.CatmullRomCurve3([[6,1.2,0],[6,3.6,0],[4.8,4.1,0],[.4,4.1,0],[-1,3.7,0],[-1,2.5,0]].map(p=>new T.Vector3(...p)),false,'catmullrom',.2),50,.55,18),mL,0,0,0,lid2);
+add(cylX(.3,.3,26,28),M.shaft,-1.8,0,0,rot2);add(cylX(1.2,1.2,4.2,32),std('#b0713a',.9,.4),-11.6,0,0,rot2);
+add(cylX(.9,.9,6.6,32),std('#7c8691',.9,.35),-1,0,0,rot2);add(cylX(.8,.8,4.4,32),std('#7c8691',.9,.35),7.1,0,0,rot2);
+const cool=std('#b9cad8',.95,.25);
+blades([.7,1.2,1.7,2.2],44,.2,cool,rot2,x=>[.88,1.35+x*.52]);blades([-2.7,-3.2,-3.7,-4.2],44,.2,cool,rot2,x=>[.88,1.35+(-2-x)*.52]);
+blades([5.1,5.6,6.1,7.6,8.1,8.6,9.1],36,.17,std('#d9a679',.9,.3),rot2,()=>[.78,1.25]);
+for(const x of [-7.7,-6,3.8,10.4]){box(.6,2,1.5,x,3.4,SZ,M.mid);lie(.62,.55,x,SY,SZ,'x',M.steel)}
+// ---- pipe bridge and process pipes
+for(let i=0;i<4;i++){const z=-8-i*4.2;for(const x of [15.5,20.2])box(.3,9.4,.3,x,0,z,M.mid);box(5,.3,.3,17.85,9.1,z,M.mid);box(5,.3,.3,17.85,7.4,z,M.mid,false)}
+pipe([[21.5,20.2,0],[21.5,21.6,0],[21.5,21.6,-6.4],[17.2,21.6,-6.4],[17.2,10,-6.4],[17.2,10,-23],[9,10,-23],[9,7,-23],[9,7,-25.2]],C.steam,.3,'steam');
+pipe([[27,20,0],[27,21,0],[27,21,-7.2],[18.6,21,-7.2],[18.6,8.2,-7.2],[18.6,8.2,-22],[6.8,8.2,-22],[6.8,6.6,-22],[6.8,6.6,-24.8]],C.steam,.24,'steam');
+pipe([[-1,1,-22.6],[-1,1,-17],[31,1,-17],[31,1,-6.4],[32.5,8,-6.4],[32.5,19,-6.4],[32.5,19,-3.6]],C.blue,.22,'steam');
+pipe([[16,.9,-49],[-.2,.9,-49],[-.2,.9,-37.5],[1,.9,-37.5],[1,1.4,-30]],C.blue,.62,'cw');
+pipe([[-3,1.4,-30],[-3,.9,-35.5],[-4.6,.9,-51.5],[-4.6,.9,-53],[12,.9,-53]],'#7fd0e6',.62,'cw');
+for(const x of [-1.6,1.6]){box(1.6,1.4,2.2,x-.2,0,-46.5,M.mid);cyl(.6,1.8,x-.2,1.4,-46.5,M.steel)}
+// ---- cooling towers
+const mT=std('#7a848f',.25,.75);mT.side=2;mT.transparent=true;ghosts.push({m:mT,keys:[],base:1,v:1,x:.16});
+const towers=[[22,-57],[54,-57]],plume=[];
+for(const [x,z] of towers){const pr=[];for(let i=0;i<=26;i++){const y=3.4+i*1.27,k=(y-27)/21;pr.push(new T.Vector2(7.6*Math.sqrt(1+k*k*1.05),y))}
+ const o=add(new T.LatheGeometry(pr,56),mT,x,0,z);
+ for(let i=0;i<28;i++){const a=i/28*6.283,b=(i+.5)/28*6.283,c=(i-.5)/28*6.283,r0=12.6,r1=pr[0].x;for(const q of [b,c])beam([x+Math.cos(a)*r0,0,z+Math.sin(a)*r0],[x+Math.cos(q)*r1,3.5,z+Math.sin(q)*r1],.26,mT)}
+ cyl(13.2,.7,x,0,z,M.conc);const w=new T.Mesh(new T.RingGeometry(12.5,13.1,64).rotateX(-Math.PI/2),glowLine(C.blue,.95));w.position.set(x,.75,z);sc.add(w);const w2=new T.Mesh(new T.CircleGeometry(12.5,48).rotateX(-Math.PI/2),glowLine('#1c6fae',.55));w2.position.set(x,.73,z);sc.add(w2);
+ for(const i of [6,13,20,26]){const R0=pr[i].x+.05,y=pr[i].y;for(let j=0;j<56;j++){const a=j/56*6.283,b=(j+1)/56*6.283;seg(x+Math.cos(a)*R0,y,z+Math.sin(a)*R0,x+Math.cos(b)*R0,y,z+Math.sin(b)*R0)}}
+}
+// ---- transformers and switchyard
+const cer=std('#8d5a3c',.2,.5);
+const trafo=(x,z)=>{box(5,.3,7,x,0,z,M.conc);box(2.8,3.2,4.2,x,.3,z,M.steel);for(let i=0;i<9;i++)for(const s of [-1,1])box(.75,2.5,.12,x+s*1.8,.6,z-1.8+i*.45,M.dark,false);lie(.45,3.2,x+.8,4.5,z,'z',M.steel);
+ for(const k of [-1.2,0,1.2]){cyl(.17,1.7,x-.8,3.5,z+k,cer);for(let j=0;j<4;j++)cyl(.3,.1,x-.8,3.7+j*.38,z+k,cer)}};
+trafo(-24,0);trafo(-24,-26);
+box(10.4,.8,.9,-17.3,2.2,0,M.steel);box(6.8,.8,.9,-18.2,4.2,SZ,M.steel);for(const [x,z,h] of [[-20,0,2.2],[-14.5,0,2.2],[-20.6,-26,4.2]])box(.3,h,.3,x,0,z,M.mid);
+flat(26,46,-46,-13,.02,road);
+const wire=(a,b,sag,c,r=.05,kind)=>{const m=a.map((v,i)=>(v+b[i])/2);m[1]-=sag*2;const cv=new T.QuadraticBezierCurve3(new T.Vector3(...a),new T.Vector3(...m),new T.Vector3(...b));
+ const t=new T.CanvasTexture(dash);t.wrapS=T.RepeatWrapping;t.repeat.x=Math.max(1,Math.round(cv.getLength()/5));const mt=new T.MeshBasicMaterial({map:t,color:c});sc.add(new T.Mesh(new T.TubeGeometry(cv,24,r,6),mt));flows.push([t,mt,new T.Color(c),kind])};
+const zs=[-30,-19,-8,3];
+for(const x of [-37,-46,-55]){for(const z of zs)for(const s of [-.5,.5]){beam([x+s,0,z],[x,9,z],.16)}for(const y of [9])box(.4,.5,33.6,x,y,-13.5,M.mid)}
+for(let b=0;b<3;b++)for(let i=0;i<3;i++){const z=-24.5+b*11+(i-1)*2.7;
+ for(const x of [-39.5,-42.5,-49,-52]){cyl(.1,2.2,x,0,z,M.mid);cyl(.16,1.9,x,2.2,z,cer);for(let j=0;j<4;j++)cyl(.27,.09,x,2.4+j*.42,z,cer)}
+ lie(.07,3,-41,4.15,z,'x',M.shaft);lie(.07,3,-50.5,4.15,z,'x',M.shaft);box(1,1.1,.8,-46,1,z,M.steel,false);cyl(.12,1,-46,0,z,M.mid);cyl(.2,2,-46,2.1,z,cer);
+ seg(-37,9,z,-39.5,4.15,z);seg(-42.5,4.15,z,-49,4.15,z);seg(-52,4.15,z,-55,9,z)}
+[-1.2,0,1.2].forEach((k,i)=>{wire([-24.8,5.2,k],[-37,9,-2.5+(i-1)*2.7],.5,C.power,.07,'p1');wire([-24.8,5.2,-26+k],[-37,9,-24.5+(i-1)*2.7],.5,C.power,.07,'p2')});
+const pylon=(x,z)=>{const h=24;for(const a of [-1,1])for(const b of [-1,1]){beam([x+a*2,0,z+b*2],[x+a*.45,h*.72,z+b*.45],.2);beam([x+a*.45,h*.72,z+b*.45],[x,h,z],.16)}
+ for(let i=0;i<5;i++){const y=i*3.4,w=2-i*.31,y2=y+3.4,w2=w-.31;for(const s of [-1,1]){seg(x-w,y,z+s*w,x+w2,y2,z+s*w2);seg(x+w,y,z+s*w,x-w2,y2,z+s*w2);seg(x+s*w,y,z-w,x+s*w2,y2,z+w2);seg(x+s*w,y,z+w,x+s*w2,y2,z-w2)}}
+ for(const [y,w] of [[17.3,10],[21,7]]){box(.4,.3,w,x,y,z,M.mid)}};
+for(const z of [-22,-5]){pylon(-72,z);pylon(-112,z);pylon(-156,z);[[-4.6,17],[4.6,17],[0,20.6]].forEach(([d,y],i)=>{wire([-55,9,z+(i-1)*2.7],[-72,y,z+d],1,C.power,.09,'p');wire([-72,y,z+d],[-112,y,z+d],2.2,C.power,.09,'p');wire([-112,y,z+d],[-156,y,z+d],2.4,C.power,.09,'p')})}
+// ---- gas receiving station
+flat(24,15,27,27,.02,road);
+for(const z of [23,25.8]){lie(.85,6,30,1.7,z,'x',M.steel);for(const x of [28,32])box(.4,1,1.2,x,0,z,M.mid,false)}
+for(let i=0;i<4;i++){cyl(.62,3.4,21.5+i*2,.7,30.5,M.steel);cyl(.72,.2,21.5+i*2,2.2,30.5,M.dark)}
+box(4.4,2.8,3.4,34,0,31,M.mid);cyl(.12,9,37.4,0,24,M.steel);
+pipe([[60,.6,33.4],[29.5,.6,33.4],[20,.6,33.4],[20,1.6,30.5],[27.5,1.6,30.5],[27.5,1.6,27.4],[34,1.6,27.4],[34,1.7,25.8],[33,1.7,25.8]],C.amber,.22,'fuel');
+pipe([[27,1.7,25.8],[24,1.7,25.8],[24,.75,24.5],[21,.75,24.5]],C.amber,.22,'fuel');
+// ---- water treatment and reservoir
+const water=glowLine('#2f8fd6',.8);
+for(const [x,z] of [[52,3],[62,3]]){cyl(4,1.8,x,0,z,M.conc);const w=new T.Mesh(new T.CircleGeometry(3.7,40).rotateX(-Math.PI/2),water);w.position.set(x,1.83,z);sc.add(w);box(8,.14,.6,x,2.2,z,M.steel);cyl(.4,1,x,1.8,z,M.mid)}
+for(const x of [50.5,57.5]){cyl(2.7,6.4,x,0,-9,M.steel);for(const y of [2,4.2,6.4])cyl(2.78,.14,x,y,-9,M.dark)}
+box(7,4,5,65.5,0,-9,M.block);
+{const s=new T.Shape();s.moveTo(47,18);s.bezierCurveTo(46,32,58,36,66,33);s.bezierCurveTo(74,31,82,36,83,27);s.bezierCurveTo(84,19,76,15,66,17);s.bezierCurveTo(58,18,48,12,47,18);
+ const g=new T.ShapeGeometry(s,24).rotateX(-Math.PI/2);const o=new T.Mesh(g,new T.MeshStandardMaterial({color:'#0d3552',emissive:'#0a3350',emissiveIntensity:.45,metalness:.3,roughness:.35}));o.position.y=.08;sc.add(o);
+ const P=s.getPoints(24).map(p=>new T.Vector3(p.x,.16,-p.y));sc.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(P,true),160,.16,6),glowLine(C.blue)))}
+pipe([[56,.7,-19],[56,.7,-14],[70,.7,-14],[70,.7,3],[66,.7,3]],C.blue,.26,'cw');
+pipe([[47.8,.8,-9],[45.8,.8,-9],[45.8,.8,-12.6],[34,.8,-12.6],[34,.8,-5.2]],C.blue,.18,'steam');
+// ---- control building and workshop
+const win=new T.MeshBasicMaterial({color:'#ffce85'}),win2=new T.MeshBasicMaterial({color:'#6fb8e6'});
+box(16,3.4,8,-7,0,26,M.block);box(11,3,6.4,-8.5,3.4,26,M.mid);box(4,1,3,-10,6.4,26,M.dark);for(let i=0;i<10;i++)box(1.15,1.3,.08,-13.9+i*1.53,1.1,30.02,i%4==1?M.dark:win,false);for(let i=0;i<8;i++)box(1.2,1.4,.08,-13.2+i*1.33,4.1,29.22,win2,false);
+box(13,5,9,62,0,28,M.block);
+box(9,5.4,7,-38,0,29,M.block);for(let i=0;i<3;i++)box(2.1,3.2,.08,-40.8+i*2.8,0,32.52,M.mid);for(let i=0;i<5;i++)box(1,.7,.08,-41.4+i*1.7,4,32.53,win,false);
+for(let i=0;i<7;i++)if(i!=3)box(1,.9,2,5+i*1.9,.1,34,i%3?M.dark:M.steel);
+// ---- draw the collected parts
+for(const [g,m,a] of bins.values()){const im=new T.InstancedMesh(g,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));const see=!ghosts.some(q=>q.m==m&&q.base<1);im.castShadow=im.receiveShadow=see&&m!=win&&m!=win2;im.renderOrder=see?0:2;im.frustumCulled=false;sc.add(im)}
+{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(ln,3));sc.add(new T.LineSegments(g,lineM))}
+{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lamps,3));sc.add(new T.Points(g,new T.PointsMaterial({map:gt,color:'#ffd9a0',size:3.2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})))}
+const beacon=[[41,36.6,0],[22,37,-49],[54,37,-49],[-72,24.4,-22],[-72,24.4,-5]].map(p=>glow('#ff3b30',2.6,...p));for(const b of beacon)b.material.depthTest=true;
+const puff=(x,z,y0,n,h,s0,s1,o)=>{for(let i=0;i<n;i++){const m=new T.SpriteMaterial({map:gt,color:'#c9d4de',transparent:true,opacity:0,depthWrite:false,rotation:i*2.4}),p=new T.Sprite(m);sc.add(p);plume.push({p,x,z,y0,h,s0,s1,o,k:i/n,w:rnd()*6})}};
+for(const [x,z] of towers)puff(x,z,34,13,38,13,34,.34);puff(41,0,36,7,16,2.5,9,.12);
+const cars=[[17.5+1.1,1,0],[17.5-1.1,-1,60],[-40+1.1,1,100],[-40-1.1,-1,30]].map(([z,d,o])=>{const g=new T.Group();add(new T.BoxGeometry(4.4,1.7,1.7),M.steel,-.5,1.2,0,g);add(new T.BoxGeometry(1.3,1.4,1.7),M.mid,2.5,1,0,g);g.traverse(q=>q.castShadow=false);const l=glow('#fff1cf',3,0,0,0),r=glow('#ff4a35',1.8,0,0,0);l.material.opacity=.9;r.material.opacity=.8;l.material.depthTest=r.material.depthTest=true;l.position.set(3.4,.9,0);r.position.set(-2.8,1,0);g.add(l,r);if(d<0)g.rotation.y=Math.PI;g.position.set(0,0,z);sc.add(g);return{g,d,o}});
+// gas path particles
+const N=1100,pos=new Float32Array(N*3),col=new Float32Array(N*3),pt=Array.from({length:N},()=>({x:lerp(-.5,10,rnd()),a:rnd()*6.283,r:rnd()}));
+const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
+const pm=new T.PointsMaterial({size:.13,map:gt,vertexColors:true,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false});
+const pts=new T.Points(pg,pm);pts.position.y=AX;pts.frustumCulled=false;sc.add(pts);
+const cs=['#4fa8ea','#41d9b5','#ffc05a','#ff6a2a','#c9502e'].map(c=>new T.Color(c)),cx=[-.5,3.1,3.9,4.8,10],tc=new T.Color();
+
+// camera
+const cur={t:new T.Vector3(8,5,-17),r:150,th:.75,ph:.95},want={t:cur.t.clone(),r:118,th:.5,ph:1.03};let auto=!calm,W=0,H=0,fit=1;
+view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.ph=ph;auto=!calm&&k=='all';aim()};
+// shadows: sharp when inside a hall, wide for the site
+let ks='';const aim=()=>{const n=area()=='gt'?'gt':area()=='st'?'st':'site';if(n==ks)return;ks=n;const c=key.shadow.camera,w=n=='site'?88:20;key.target.position.set(n=='site'?6:0,0,n=='st'?-26:n=='gt'?0:-18);key.position.copy(key.target.position).add(new T.Vector3(9,20,13).multiplyScalar(n=='site'?5:1.6));c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
+const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const usable=innerWidth>=1080?(W-600)/H:W/H;fit=Math.max(1,(innerWidth<760?1.3:1.62)/usable);cam.updateProjectionMatrix()};
+const roStage=new ResizeObserver(size);roStage.observe(cv);size();
+const ptr=new Map();let pd=0;
+const pan=(dx,dy)=>{const s=cur.r*fit*.0011,c=Math.cos(cur.th),n=Math.sin(cur.th);want.t.x=clamp(want.t.x-(dx*c+dy*n)*s,-90,90);want.t.z=clamp(want.t.z+(dx*n-dy*c)*s,-80,45)};
+cv.addEventListener('contextmenu',e=>e.preventDefault());let pc=null;
+cv.addEventListener('pointerdown',e=>{tour>=0&&(tour=-1,ui());pc=null;ptr.set(e.pointerId,[e.clientX,e.clientY]);cv.setPointerCapture(e.pointerId);auto=false;pd=0});
+cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];ptr.set(e.pointerId,[e.clientX,e.clientY]);
+ if(ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)want.r=clamp(want.r*pd/d,5,170);pd=d;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pc)pan(m[0]-pc[0],m[1]-pc[1]);pc=m}else if(e.buttons==2||e.shiftKey)pan(dx,dy);else{want.th-=dx*.007;want.ph=clamp(want.ph-dy*.005,.35,1.48)}});
+for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{ptr.delete(e.pointerId);pd=0;pc=null});
+cv.addEventListener('wheel',e=>{e.preventDefault();auto=false;want.r=clamp(want.r*Math.exp(e.deltaY*.001),5,170)},{passive:false});
+const v3=new T.Vector3();let lastOp=-1;
+go=dt=>{
+ const k=calm?1:1-Math.exp(-dt*3.2);if(auto)want.th=.5+Math.sin(S.t*.1)*.3;
+ cur.t.lerp(want.t,k);cur.r=lerp(cur.r,want.r,k);cur.th=lerp(cur.th,want.th,k);cur.ph=lerp(cur.ph,want.ph,k);
+ const r=cur.r*fit;cam.position.set(cur.t.x+r*Math.sin(cur.ph)*Math.sin(cur.th),Math.max(.6,cur.t.y+r*Math.cos(cur.ph)),cur.t.z+r*Math.sin(cur.ph)*Math.cos(cur.th));cam.lookAt(cur.t);sc.fog.near=r+55;sc.fog.far=r+240;
+ xr=lerp(xr,xrT,k);op=lerp(op,opT,k);if(Math.abs(op-opT)<.002)op=opT;
+ xrayU.k.value=xr;for(const m of solids){const tr=xr>.01;if(m.transparent!=tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true}m.opacity=1-xr*.97}
+ lids.position.y=AX+op*3.1;lid2.position.y=SY+op*4.6;
+ for(const g of ghosts){const a=g.keys.includes(area()),t=Math.min(a?g.on??.03:g.base,xr>.01?lerp(g.base,g.x??.05,xr):1);g.v=lerp(g.v,t,k);g.m.opacity=g.v;if(g.base==1){const d=g.v>.96;if(g.m.depthWrite!=d){g.m.depthWrite=d;g.m.needsUpdate=true}}}if(op!=lastOp){R.shadowMap.needsUpdate=true;lastOp=op}
+ const sp=S.rpm/3000,lit=S.mw>1?.45+.55*S.mw/288:0,see=Math.max(xr,op);
+ rot.rotation.x+=dt*sp*(calm?.6:3.2);rot2.rotation.x+=dt*S.srpm/3000*(calm?.6:3.2);
+ const hr=clamp(rejected()/215,0,1.2);
+ for(const u of plume){if(!calm)u.k=(u.k+dt*.045)%1;const a=u.k,H=u.o>.2?hr:lit;u.p.position.set(u.x-a*a*14+Math.sin(u.w+a*5)*1.5,u.y0+a*u.h,u.z+Math.cos(u.w+a*4)*1.5);u.p.scale.setScalar(lerp(u.s0,u.s1,a));u.p.material.opacity=u.o*Math.min(1,a*7)*(1-a)*H}
+ for(const b of beacon)b.material.opacity=calm?.7:Math.sin(S.t*2.6)>0?.9:.12;
+ if(!calm)for(const c of cars)c.g.position.x=c.d*(((S.t*7+c.o)%150)-75)+6;
+ hot.emissiveIntensity=lerp(hot.emissiveIntensity,lit*.9,k);gFire.material.opacity=lerp(gFire.material.opacity,lit*see*.6,k);
+ for(const f of flows){const s=f[3]=='fuel'?lit:f[3]=='oil'?S.oil/100:f[3]=='steam'?S.q/360:f[3]=='cw'?S.cw/100:f[3]=='p1'?S.mw/280:f[3]=='p2'?S.st/140:f[3]=='p'?total()/420:1;f[0].offset.x-=dt*s*1.1;f[1].color.copy(f[2]).multiplyScalar(s<.05?.15:.35+.65*s)}
+ pm.opacity=see*.85;pts.visible=see>.02;
+ if(pts.visible){for(let i=0;i<N;i++){const p=pt[i];p.x+=dt*sp*(p.x>4.6?3.4:1.7);p.a+=dt*sp*1.4;if(p.x>10)p.x=-.5;const q=lerp(hub(p.x),tip(p.x),p.r);pos[i*3]=p.x;pos[i*3+1]=Math.cos(p.a)*q;pos[i*3+2]=Math.sin(p.a)*q;
+  let j=0;while(j<3&&p.x>cx[j+1])j++;if(S.mw>1)tc.copy(cs[j]).lerp(cs[j+1],(p.x-cx[j])/(cx[j+1]-cx[j]));else tc.copy(cs[0]);tc.toArray(col,i*3)}
+  pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true}
+ const bad=S.mode=='fault'?clamp(S.f/10,.15,1):S.mode=='trip'?1:0,bl=calm?1:.7+.3*Math.sin(S.t*7);
+ gBrg.material.opacity=bad*.75*bl;lamp.intensity=bad*40*bl;bMat.emissive.set('#ff2a1c');bMat.emissiveIntensity=bad*1.3*bl;bMat.color.set('#7e8893');
+ const w=calm?.5:(S.t*.7)%1;pulse.scale.setScalar(1+w*3.2);pulse.material.opacity=bad*(1-w)*.9;
+ rot.position.y=AX+(bad&&!calm?Math.sin(S.t*60)*.012*bad*sp:0);
+ R.render(sc,cam);
+ for(const b of pins){if(b.hidden)continue;const P=PARTS[b.dataset.k],p=P.p,up=P.u&&(p[0]>-.5||p[0]<-4)?op*3.1:0;v3.set(p[0],p[1]+up,p[2]).project(cam);b.style.transform=`translate(${(v3.x*.5+.5)*W}px,${(-v3.y*.5+.5)*H}px)`}
+}};

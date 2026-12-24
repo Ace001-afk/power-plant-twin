@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Power plant twin</title>
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and run faults that trip a unit. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head><body>
+<div id="app">
+<header><div id="state">Running</div><h1>Gas power plant</h1><div id="clock"></div></header>
+<div id="stage"><canvas id="c" aria-label="3D gas power plant. Drag to rotate, pinch or scroll to zoom, two fingers or right drag to move."></canvas><div id="wait">Loading the 3D plant…</div><div id="pins"></div></div>
+<div id="ctl"><div id="sub" class="tabs"></div><div id="tabs" class="tabs"></div>
+<div id="acts"><button id="xray" aria-pressed="false">X-ray</button><button id="open" aria-pressed="false">Open casing</button><button id="tour" aria-pressed="false">Follow the energy</button><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button><label for="load">Load <input id="load" type="range" min="40" max="100" value="92"><b id="loadv">92%</b></label></div></div>
+<div class="side" style="padding-bottom:10px;display:contents"><section class="p" id="part"></section></div>
+<div class="side" id="L">
+<section class="p"><div class="row"><h2>Plant output</h2><small>rated 432 MW</small></div><div class="big"><span id="mw">402</span><small>MW</small></div><svg id="trend" height="64" viewBox="0 0 270 64" preserveAspectRatio="none"><path fill="#4fa8ea22"/><path fill="none" stroke="#cfe6f7" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg><small id="split"></small></section>
+<section class="p"><h2>Where the fuel energy goes</h2><div id="energy"></div></section>
+<section class="p"><h2>Gas temperature, °C</h2><svg id="temps" viewBox="0 0 270 120"></svg></section>
+</div>
+<div class="side" id="R">
+<section class="p"><div class="row"><h2>Energy today</h2><small>MWh</small></div><div id="odo"></div></section>
+<section class="p"><h2>Trip limits to watch</h2><div id="gauges"></div></section>
+<section class="p"><h2>Events</h2><ul id="log"></ul></section>
+<section class="p"><h2>Plant areas</h2><div id="areas"></div><p style="margin-top:10px"><small>All readings are simulated. Limits are examples and the layout is simplified.</small></p></section>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
+<script src="js/simulation.js"></script>
+<script src="js/panels.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/main.js"></script>
+</body></html>

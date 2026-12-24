@@ -1,0 +1,9 @@
+# Power plant twin
+
+A 3D digital twin demo of a combined cycle gas power plant that runs in the browser.
+
+    npm start
+
+Then open http://localhost:5173. It needs internet access for Three.js and the font.
+
+All readings are simulated, alarm limits are examples and the layout is simplified. Have a plant engineer check them before showing a client.
