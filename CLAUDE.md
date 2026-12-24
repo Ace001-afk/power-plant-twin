@@ -55,5 +55,5 @@ The scripts are classic scripts that share top-level names, so load order matter
 - With a recording, a sensor that is missing or silent shows "No data" (`rd()` in `js/panels.js`), never a made-up number. New readings must use `rd()` too. A stop is called a trip only when the trip limit was passed before
 - With a recording, the state for a time comes from that time alone, so jumping back and forth always gives the same picture
 
-## Next steps
-1. Live data: let new readings fill `S` the way `setTime()` does. It needs to be known which system the sensors report to
+## Status
+The twin is a demo and complete. There is no real plant behind it, so no live connection is planned. If that changes, let new readings fill `S` the way `setTime()` does. The alarm and trip limits are examples until a plant engineer has checked them
