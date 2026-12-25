@@ -57,6 +57,8 @@ function readRecording(text,name){
   return s=n})};
  r.gt=unit('Gas turbine','mw','rpm','vib','Bearing 2 vibration','mm/s',LIMIT.vib);r.st=unit('Steam turbine','st','srpm','vac','Condenser pressure','mbar',LIMIT.vac);
  {const [a]=LIMIT.temp;let h=false;r.hot=Array.from(t,(_,i)=>{const x=hold.temp?.[i]??0,n=x>(h?a*.95:a);if(n!=h)say(i,`Bearing 2 temperature ${n?'above':'back below'} ${a} °C`,n?'a':'g');return h=n})}
+ // early warnings: what a watcher would have known at each time, from the readings before it
+ r.early={};for(const k in WATCH)if(r.ch[k])r.early[k]=followRecording(r.ch[k],k,x=>r[WATCH[k][5]][find(t,x)],(x,text,k)=>r.events.push({t:x,text,k}));
  r.events.sort((a,b)=>a.t-b.t);r.events.unshift({t:r.t0,text:'Recording starts',k:''});r.events.push({t:r.t1,text:'Recording ends',k:''});
  // energy up to each line, MWh. Nothing is counted where the data has a gap
  const gap=Math.max(r.ch.mw.gap,r.ch.st.gap);let e=0;r.mwh=Float64Array.from(t,(x,i)=>{const d=i?x-t[i-1]:0;return e+=d&&d<=gap?(hold.mw[i]+hold.st[i]+hold.mw[i-1]+hold.st[i-1])/2*d/3600:0});

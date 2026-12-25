@@ -33,6 +33,16 @@ A CSV file with the column names in the first line and one line per time. `examp
 - Efficiency, CO₂ and the energy split need `fuel_kg_s`. Gas temperatures, air and water flows are always estimates.
 - Alarms and trips are found with the limits in `LIMIT` (`js/simulation.js`). A stop counts as a trip only when the trip limit was passed before, otherwise the page says "stopped".
 
+## Early warning
+
+The page follows bearing 2 vibration, condenser pressure and bearing 2 temperature. When one of them clearly rises towards a limit, it says so before the alarm and gives a time range, for example "in 10 to 30 min".
+
+- It uses only the readings before the time shown, so a recording shows what would have been known then.
+- It fits a line and a curve to the last 5, 15, 45 and 120 minutes (or the last 6 readings) and looks at most three times as far ahead.
+- It names the next limit only: first the alarm, then the trip.
+- There is no forecast in the first hour after a start, because a machine that warms up looks like a fault.
+- It is an estimate. A fault that suddenly speeds up comes earlier than forecast. In the example day the warning comes 57 minutes before the vibration alarm, but for about half of that time the forecast is too late, because the made-up fault speeds up twice.
+
 ## The example
 
 `example-day.csv` is made up by `node data/make-example.js`. It is not from a real plant.

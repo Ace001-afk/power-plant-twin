@@ -4,10 +4,11 @@ const C={amber:'#f2a93b',teal:'#41d9b5',blue:'#4fa8ea',red:'#ff5a52',steam:'#e9e
 
 /* ---------- simulation: step() makes the readings, or a recording does (js/playback.js) ----------
    Gas turbine: mw, rpm, vib, temp, oil. Steam side: q (heat into steam, MW), st (MW), srpm, cw (cooling flow %), vac (condenser, mbar).
-   Only with a recording: fuel (kg/s), hot (bearing 2 temperature alarm), gap (nothing recorded now), no (fields without a reading now) */
+   Only with a recording: fuel (kg/s), hot (bearing 2 temperature alarm), gap (nothing recorded now), no (fields without a reading now).
+   early: early warnings by field, {limit, a, b}: the limit is expected in a to b seconds (js/forecast.js) */
 let rec=null,recT=0; // the recording that is played back (null while the page simulates) and the time shown
 const LIMIT={vib:[9.3,14.7],vac:[120,200],temp:[107]}; // alarm, trip
-const S={mode:'run',t:0,load:.92,mw:265,rpm:3000,vib:2.1,temp:78,oil:100,mwh:0,alarm:false,q:352,st:137,srpm:3000,sm:'run',g:0,cw:100,vac:45,alarm2:false,fuel:null,hot:false,gap:false,no:new Set()};
+const S={mode:'run',t:0,load:.92,mw:265,rpm:3000,vib:2.1,temp:78,oil:100,mwh:0,alarm:false,q:352,st:137,srpm:3000,sm:'run',g:0,cw:100,vac:45,alarm2:false,fuel:null,hot:false,gap:false,no:new Set(),early:{}};
 const now0=new Date();S.mwh=(now0.getHours()+now0.getMinutes()/60)*395;
 const eff=()=>S.fuel>0?clamp(S.mw/S.fuel/49,0,.6):.387*(1-.4*(1-clamp(S.mw/288,.4,1)));
 const on=()=>S.mw>1,heat=()=>S.fuel!=null?S.fuel*49:on()?S.mw/eff():0,fuel=()=>heat()/49;
@@ -36,4 +37,5 @@ function step(dt){
  if(S.sm=='fault'){S.g+=dt;const k=S.g/12;S.cw=100-65*Math.min(1,k*1.6);S.vac=45+160*k*k;
   if(S.vac>LIMIT.vac[0]&&!S.alarm2){S.alarm2=true;log('Condenser pressure above 120 mbar','a')}
   if(S.vac>LIMIT.vac[1]){S.sm='trip';log('Steam turbine tripped at 200 mbar','r');log('Standby pump started, steam bypasses the turbine','a');ui()}}
- else{S.cw+=(100-S.cw)*dt*.3;S.vac+=(45+n*2-S.vac)*dt*.35}}
+ else{S.cw+=(100-S.cw)*dt*.3;S.vac+=(45+n*2-S.vac)*dt*.35}
+ followSimulation()}

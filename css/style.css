@@ -31,8 +31,9 @@ h1{grid-row:1;font-size:18px;font-weight:600;line-height:34px;color:#fff;padding
 .pin::after{content:'';position:absolute;bottom:28px;width:1px;height:calc(8px + var(--l,0px));background:#8d99a5;display:none;transition:height .25s}
 .pin:hover span{border-color:#fff}
 .pin.on i{border-color:var(--amber);box-shadow:0 0 14px var(--amber)}.pin.on span{border-color:var(--amber);color:#ffd9a0}
+.pin.warn i{border-color:var(--amber)}.pin.warn span{border-color:var(--amber)}
 .pin.bad i{border-color:var(--red);box-shadow:0 0 18px var(--red)}.pin.bad span{border-color:var(--red);color:#ffb4af}
-.pin.on span,.pin.bad span,.pin.on::after,.pin.bad::after{display:block}
+.pin.on span,.pin.warn span,.pin.bad span,.pin.on::after,.pin.warn::after,.pin.bad::after{display:block}
 .pin.off{visibility:hidden}
 .pin.dn span{bottom:auto;top:36px}.pin.dn::after{bottom:auto;top:28px;height:8px}
 
@@ -105,16 +106,22 @@ h1{grid-row:1;font-size:18px;font-weight:600;line-height:34px;color:#fff;padding
 .stack{display:flex;gap:2px;height:14px;margin-bottom:6px;border-radius:3px;overflow:hidden;background:#262c33}.stack i{flex:0 0 auto;background:var(--k)}
 .temps{display:grid;grid-template-columns:repeat(4,1fr);text-align:center}.temps div{display:flex;flex-direction:column;justify-content:flex-end;height:104px}.temps i{width:24px;margin:3px auto 0;border-radius:4px 4px 0 0;background:#66717d}.temps small{border-top:1px solid #4a535d;padding-top:3px}.temps b{font-weight:500;color:var(--soft)}.temps .hi i{background:var(--amber)}.temps .hi b,.temps .hi small{color:var(--ink)}
 
+/* readings and forecast: limits dashed, the wedge shows between which times the next limit is expected */
+.fore{position:relative}.fore svg{width:100%;height:90px;border-bottom:1px solid #4a535d;cursor:crosshair;touch-action:pan-y}.fore path{fill:none;vector-effect:non-scaling-stroke}
+.fore .now{stroke:#39424c}.fore .lt{stroke:#a3adb8;stroke-width:1.5;stroke-dasharray:6 4}.fore .curve{stroke:#dfe6ec;stroke-width:2;stroke-linejoin:round}.fore .wedge{fill:#f2a93b40;stroke:var(--amber);stroke-width:1.5;stroke-linejoin:round}.fore .peek{stroke:#dfe6ec}
+.fore small{position:absolute;left:0;translate:0 calc(-100% - 1px);line-height:14px;pointer-events:none}.fore i{position:absolute;left:50%;width:10px;height:10px;margin:-5px;border-radius:50%;background:var(--k);border:2px solid #14181d;pointer-events:none}
+#part .est{margin-top:3px;font-size:14px;line-height:1.3;color:var(--soft)}
 .lim{margin-top:8px}.lim b small{margin-left:3px}.lim.hot b{color:#ffa29c}.lim.none b span{color:var(--steel);font-weight:400}.lim.none b small{display:none}
 .trk{position:relative;height:8px;margin-top:4px;border-radius:4px;background:#2a3037}.trk i{display:block;height:100%;border-radius:4px;background:var(--k)}
 .trk u{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--steel)}
-.tks{position:relative;height:17px}.tks small{position:absolute;top:2px;translate:-50% 0;white-space:nowrap;line-height:16px}.tks small:last-child:not(:first-child){translate:-78% 0}
+.tks{position:relative;height:17px}.tks small{position:absolute;top:2px;translate:-50% 0;white-space:nowrap;line-height:16px}.tks small:last-child:nth-child(3){translate:-78% 0}
+.tks em{position:absolute;left:0;top:2px;font-style:normal;font-size:13px;line-height:16px;white-space:nowrap;color:#ffd08a}.tks .next{color:#ffd08a}
 #limits p{margin-top:8px;padding-top:7px;border-top:1px solid var(--line2)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:7px}
 .f{min-height:44px;padding:4px 8px;border:1px solid #8d413d;background:#2a1a1b;color:#ffc2bd}.f:hover:enabled{background:#3a2020}.f:disabled{opacity:.55;cursor:default}
 #log{list-style:none;margin:6px 0 0;padding:0;max-height:150px;overflow:auto;scrollbar-width:thin}
 #log li{display:grid;grid-template-columns:62px 1fr;gap:8px;padding:5px 0;border-top:1px solid var(--line2);line-height:1.3}#log time{color:var(--steel)}
-#log .a{color:#ffd08a}#log .r{color:#ff9c96}#log .g{color:#8ff0d8}
+#log .a,#log .w{color:#ffd08a}#log .r{color:#ff9c96}#log .g{color:#8ff0d8}
 #events p{margin-top:8px;line-height:1.3}
 
 @media(hover:hover){#tabs button:hover,#sub button:hover,#acts button:hover,#zoom button:hover{border-color:#7b8794;color:#fff}}

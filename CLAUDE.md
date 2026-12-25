@@ -12,6 +12,7 @@ Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScri
 - `index.html`: page structure, loads the scripts in order
 - `css/style.css`: all styles. Phone layout first (the 3D view sticks to the top), tablet from 760px, desktop from 1080px
 - `js/simulation.js`: state `S`, `step(dt)`, the alarm and trip limits (`LIMIT`) and `rec`, the recording that is played back (null while the page simulates)
+- `js/forecast.js`: early warning. `forecast()` follows a rising reading to its next limit, `followRecording()` and `ahead()` use it for a file, `followSimulation()` for the simulation, `S.early` holds the result, `span()` writes the time. No page code, so it can be tested in Node
 - `js/recording.js`: `readRecording()` reads a CSV file and finds alarms, trips, stops and starts in it. `COLUMNS` lists the sensors. No page code, so it can be tested in Node
 - `js/playback.js`: `setTime()` fills `S` from the recording, play, timeline, next event, speed, and `useSource()`, which switches between simulation and recording
 - `data/`: the example day, the script that makes it, and `README.md` with the columns and rules for files
@@ -54,6 +55,7 @@ The scripts are classic scripts that share top-level names, so load order matter
 - The page always says where the readings come from: simulated, made-up example, or the name of the file. An opened file never leaves the browser
 - With a recording, a sensor that is missing or silent shows "No data" (`rd()` in `js/panels.js`), never a made-up number. New readings must use `rd()` too. A stop is called a trip only when the trip limit was passed before
 - With a recording, the state for a time comes from that time alone, so jumping back and forth always gives the same picture
+- Early warning: followed are bearing 2 vibration, condenser pressure and bearing 2 temperature. A forecast uses only readings before the time shown, names only the next limit (first the alarm, then the trip), and is always a range, never one exact time. Without a clear rise there is none, nor in the first hour after a start or with a silent sensor. It is amber, red begins at the alarm limit
 
 ## Status
 The twin is a demo and complete. There is no real plant behind it, so no live connection is planned. If that changes, let new readings fill `S` the way `setTime()` does. The alarm and trip limits are examples until a plant engineer has checked them
