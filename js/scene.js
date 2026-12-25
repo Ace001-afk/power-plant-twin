@@ -7,11 +7,12 @@ R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=T.ACESFilmicToneM
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.shadowMap.autoUpdate=false;R.shadowMap.needsUpdate=true;
 const sc=new T.Scene();sc.fog=new T.Fog('#111419',150,420);
 const cam=new T.PerspectiveCamera(36,1,.4,700);
-{ // studio strip lights reflected in the metal
- const e=new T.Scene();e.background=new T.Color('#14181d');
- for(const [x,y,z,w,h,i] of [[0,12,0,26,3,9],[-14,5,9,3,9,4],[14,4,9,4,8,3],[0,6,-14,22,2,5]]){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i,i,i*1.06),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)}
- sc.environment=new T.PMREMGenerator(R).fromScene(e,.03).texture}
-sc.add(new T.HemisphereLight('#aebccb','#15181c',.7));
+// lights reflected in the metal. By day white strips as in a studio, after dark warm lamps low around the plant. Each: x, y, z, width, height, strength
+const around=(back,r,g,b,strips)=>{const e=new T.Scene();e.background=new T.Color(back);
+ for(const [x,y,z,w,h,i] of strips){const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({color:new T.Color(i*r,i*g,i*b),side:2}));m.position.set(x,y,z);m.lookAt(0,0,0);e.add(m)}
+ return new T.PMREMGenerator(R).fromScene(e,.03).texture};
+const dayEnv=around('#14181d',1,1,1.06,[[0,12,0,26,3,9],[-14,5,9,3,9,4],[14,4,9,4,8,3],[0,6,-14,22,2,5]]),nightEnv=around('#0a0f18',1,.72,.42,[[-12,3,10,7,2.6,7],[12,3,10,7,2.6,7],[-14,3,-8,6,2.4,5],[14,3,-8,6,2.4,5],[0,14,0,7,2,4]]);sc.environment=dayEnv;
+const hemi=new T.HemisphereLight('#aebccb','#15181c',.7);sc.add(hemi);
 const key=new T.DirectionalLight('#fff3e2',2.6);key.position.set(9,20,13);sc.add(key.target);key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-17,right:17,top:15,bottom:-13,near:1,far:260});key.shadow.bias=-.0006;key.shadow.normalBias=.04;sc.add(key);
 const std=(c,m=.85,r=.42)=>new T.MeshStandardMaterial({color:c,metalness:m,roughness:r});
 const M={steel:std('#8d97a2'),dark:std('#2b3037',.6,.6),mid:std('#4b535d',.75,.5),shaft:std('#cfd6dc',1,.22),block:std('#262b32',.45,.7),conc:std('#1d2126',.1,.9)};
@@ -52,7 +53,7 @@ for(const [x,z,w,d] of [[6,17.5,164,5],[6,-40,164,5],[-31,-11,5,52],[43.5,-11,4,
  for(const s of [-1,1]){w>d?flat(w,.14,x,z+s*(d/2-.3),.07,edgeL):flat(.14,d,x+s*(w/2-.3),z,.07,edgeL)}
  const L=Math.max(w,d);for(let i=-L/2+4;i<L/2;i+=11){const X=w>d?x+i:x+w/2+.7,Z=w>d?z-d/2-.7:z+i;cyl(.07,4.6,X,0,Z,M.mid);lamps.push(X,4.7,Z)}}
 // glass halls: solid frame, see-through skin that clears when you go inside
-const skin=(keys,base)=>{const m=new T.MeshStandardMaterial({color:'#3d4650',metalness:.6,roughness:.35,transparent:true,opacity:base,depthWrite:false});ghosts.push({m,keys,base,v:base});return m};
+const skin=(keys,base)=>{const m=new T.MeshStandardMaterial({color:'#3d4650',emissive:'#ffc98a',emissiveIntensity:0,metalness:.6,roughness:.35,transparent:true,opacity:base,depthWrite:false});ghosts.push({m,keys,base,v:base});return m};
 const hall=(x0,x1,z0,z1,h,m,keys)=>{const mF=std('#59636e',.7,.5);mF.transparent=true;ghosts.push({m:mF,keys,base:1,v:1,on:.16,x:.4});const w=x1-x0,d=z1-z0,cx=(x0+x1)/2,cz=(z0+z1)/2;put('b',m,[cx,h/2,cz],[w,h,d]);
  const n=Math.round(w/5.5);for(let i=0;i<=n;i++){const x=lerp(x0,x1,i/n);for(const z of [z0,z1])box(.32,h,.32,x,0,z,mF);box(.22,.5,d,x,h,cz,mF)}
  for(const z of [z0,z1]){box(w,.4,.36,cx,h,z,mF);box(w,.18,.2,cx,h*.55,z,mF,false)}box(w,.3,.3,cx,h+.3,cz,mF,false);
@@ -322,7 +323,7 @@ const paint=()=>{
  card(10,10,452,332);text('Plant output',30,52,32,soft);text(clock().slice(0,5),442,52,32,soft,'right');const out=rd('mw st','')?'–':fmt(total());text(out,30,140,96,ink,'left',600);const w=g.measureText(out).width;text('MW',42+w,140,40,soft);trend(30,172,412,150);
  // middle: how the areas feed each other
  const B={gas:[490,30,'Gas supply'],gt:[690,30,'Gas turbine'],yard:[890,30,'Switchyard'],hrsg:[490,214,'Boiler'],st:[690,214,'Steam turbine'],cool:[890,214,'Cooling']},go2=(c,on,...q)=>{g.beginPath();for(const a of q)g.lineTo(...a);g.strokeStyle=on?c:line;g.lineWidth=7;g.stroke()};
- card(472,10,602,332);go2(C.amber,flame(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',flame(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.boot?S.srpm>100:S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
+ card(472,10,602,332);go2(C.amber,flame(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',flame(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.boot?S.srpm>100&&S.sm!='stop':S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
  for(const k in B){const [x,y,t]=B[k],[v,c]=A[k];g.fillStyle='#202b35';g.fillRect(x,y,170,110);g.fillStyle=c;g.fillRect(x,y,170,8);text(t,x+85,y+46,25,soft,'center');text(v.replace(' flow',''),x+85,y+88,34,ink,'center',600)}
  // right: the message when something is wrong, otherwise the trip limits
  card(1084,10,442,332,n?n[0]:0);if(n){g.globalAlpha=.2;g.fillStyle=n[0];g.fillRect(1084,10,442,332);g.globalAlpha=1;const y=wrap(n[1],1110,66,396,44,ink);wrap(n[2],1110,y+12,396,n[2].length>90?27:32,soft)}else{text('Trip limits',1104,52,32,soft);bars(1104,104,402,84,27)}
@@ -336,12 +337,14 @@ box(9,5.4,7,-38,0,29,M.block);for(let i=0;i<3;i++)box(2.1,3.2,.08,-40.8+i*2.8,0,
 // ---- draw the collected parts
 for(const [g,m,a,k] of bins.values()){if(k)ph[k]||=[];const im=new T.InstancedMesh(g,m,a.length);a.forEach((x,i)=>im.setMatrixAt(i,x));const see=!ghosts.some(q=>q.m==m&&q.base<1);im.castShadow=im.receiveShadow=see&&m!=win&&m!=win2;im.renderOrder=see?0:2;im.frustumCulled=false;sc.add(im);if(k)ph[k].push(im)}
 for(const k in lns){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lns[k],3));const o=new T.LineSegments(g,lineM);sc.add(o);if(k)(ph[k]||=[]).push(o)}
-{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lamps,3));sc.add(new T.Points(g,new T.PointsMaterial({map:gt,color:'#ffd9a0',size:3.2,transparent:true,opacity:.75,blending:T.AdditiveBlending,depthWrite:false})))}
+const lampM=new T.PointsMaterial({map:gt,color:'#ffd9a0',size:5,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}),poolM=new T.MeshBasicMaterial({map:gt,color:'#ffb45e',transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false}); // street lamps and their light on the ground
+{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(lamps,3));sc.add(new T.Points(g,lampM))}
+{const im=new T.InstancedMesh(new T.PlaneGeometry(13,13).rotateX(-Math.PI/2),poolM,lamps.length/3);for(let i=0;i<lamps.length/3;i++)im.setMatrixAt(i,mx.makeTranslation(lamps[i*3],.13,lamps[i*3+2]));im.frustumCulled=false;im.renderOrder=1;sc.add(im)}
 const beacon=[[CX,36.8,0],[22,37,-49],[54,37,-49],[-72,20.3,-24.5],[-72,20.3,-2.5]].map(p=>glow('#ff3b30',2.6,...p));for(const b of beacon)b.material.depthTest=true;
 const puff=(x,z,y0,n,h,s0,s1,o)=>{for(let i=0;i<n;i++){const m=new T.SpriteMaterial({map:gt,color:'#c9d4de',transparent:true,opacity:0,depthWrite:false,rotation:i*2.4}),p=new T.Sprite(m);sc.add(p);plume.push({p,x,z,y0,h,s0,s1,o,k:i/n,w:rnd()*6})}};
 for(const [x,z] of towers)puff(x,z,34,13,38,13,34,.34);puff(CX,0,36,7,16,2.5,9,.12);
 const vapour=plume.length;for(const [x,z] of towers)puff(x,z,6.6,9,24,9,11,.4); // inside the towers, seen when the front is open
-const cars=[[17.5+1.1,1,0],[17.5-1.1,-1,60],[-40+1.1,1,100],[-40-1.1,-1,30]].map(([z,d,o])=>{const g=new T.Group();add(new T.BoxGeometry(4.4,1.7,1.7),M.steel,-.5,1.2,0,g);add(new T.BoxGeometry(1.3,1.4,1.7),M.mid,2.5,1,0,g);g.traverse(q=>q.castShadow=false);const l=glow('#fff1cf',3,0,0,0),r=glow('#ff4a35',1.8,0,0,0);l.material.opacity=.9;r.material.opacity=.8;l.material.depthTest=r.material.depthTest=true;l.position.set(3.4,.9,0);r.position.set(-2.8,1,0);g.add(l,r);if(d<0)g.rotation.y=Math.PI;g.position.set(0,0,z);sc.add(g);return{g,d,o}});
+const cars=[[17.5+1.1,1,0],[17.5-1.1,-1,60],[-40+1.1,1,100],[-40-1.1,-1,30]].map(([z,d,o])=>{const g=new T.Group();add(new T.BoxGeometry(4.4,1.7,1.7),M.steel,-.5,1.2,0,g);add(new T.BoxGeometry(1.3,1.4,1.7),M.mid,2.5,1,0,g);g.traverse(q=>q.castShadow=false);const l=glow('#fff1cf',3,0,0,0),r=glow('#ff4a35',1.8,0,0,0);l.material.opacity=.9;r.material.opacity=.8;l.material.depthTest=r.material.depthTest=true;l.position.set(3.4,.9,0);r.position.set(-2.8,1,0);g.add(l,r);if(d<0)g.rotation.y=Math.PI;g.position.set(0,0,z);sc.add(g);return{g,d,o,l}});
 // Blender models: each named part takes the place of its placeholder, parts the file lacks keep theirs
 const kit=()=>{const copies=new Map(),own=(m,k)=>{const id=k+m.uuid;if(!copies.has(id))copies.set(id,m.clone());return copies.get(id)};
  // blades and vanes are drawn only when they can be seen, small parts only while 1 m has at least that many pixels on the screen
@@ -438,7 +441,8 @@ const cur={t:new T.Vector3(8,5,-17),r:150,th:.75,ph:.95},want={t:cur.t.clone(),r
 view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.ph=ph;auto=!calm&&k=='all';aim()};
 // shadows: sharp when inside a hall, wide for the site
 const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],gas:[27,29,15,1.5],water:[62,-6,22,2.2],ctl:[-6,28,20,1.6],site:[6,-18,88,5]}; // x, z, half width, light distance
-let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);key.position.copy(key.target.position).add(new T.Vector3(9,20,13).multiplyScalar(f));c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
+const sunAt=new T.Vector3(9,20,13);let aimed=1;const turnSun=()=>{key.position.copy(key.target.position).addScaledVector(sunAt,aimed);R.shadowMap.needsUpdate=true};
+let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);aimed=f;turnSun();c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
 let side=0; // width covered by the columns at each side
 const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;const usable=(W-side*2)/H;
  if(wide)cam.setViewOffset(W,H,0,30,W,H);else cam.clearViewOffset(); // lift the plant above the control bar
@@ -463,6 +467,18 @@ cv.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId);if(!p)return;
  if(ptr.size==2){const [a,b]=[...ptr.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pd)want.r=clamp(want.r*pd/d,5,170);pd=d;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];if(pc)pan(m[0]-pc[0],m[1]-pc[1]);pc=m}else if(e.buttons==2||e.shiftKey)pan(dx,dy);else{want.th-=dx*.007;want.ph=clamp(want.ph-dy*.005,.35,1.48)}});
 for(const n of ['pointerup','pointercancel'])cv.addEventListener(n,e=>{if(n=='pointerup'&&hit&&ptr.size==1&&e.timeStamp-hit[2]<450)tap(e);hit=null;ptr.delete(e.pointerId);pd=0;pc=null});
 cv.addEventListener('wheel',e=>{e.preventDefault();auto=false;want.r=clamp(want.r*Math.exp(e.deltaY*.001),5,170)},{passive:false});
+/* day and night (js/light.js): sun or moon, sky, haze, lamps and windows go gently to the light of the time shown. The shadows are drawn again only when the sun has moved a little, that keeps phones fast */
+let sky=null,skyAge=9;const c1=new T.Color(),c2=new T.Color(),blend=(a,b,t,c=c1)=>c.set(a).lerp(c2.set(b),t),sunTo=new T.Vector3(),stage=$('stage');
+const relight=(dt,k)=>{
+ const t=skyAt(hourNow());t.hall=+['gt','st','ctl'].includes(area());sky||={...t};let d=0;for(const n in t)if(n!='from'){const v=lerp(sky[n],t[n],k);d+=Math.abs(v-sky[n]);sky[n]=v}
+ if(sunTo.set(...t.from).angleTo(sunAt)>.045){sunAt.copy(sunTo).setLength(25.5);turnSun()}
+ if(d<.0005&&(skyAge+=dt)<1)return;skyAge=0;const {day,sun,moon,low,lamps:on,hall}=sky; // once a second also without a change, for models that have just loaded
+ key.intensity=2.7*sun+moon*lerp(1.5,1.9,hall);key.color.copy(sun>0?blend('#fff3e2','#ff8a3c',low*.9):blend('#8fb2ee','#ffdcae',hall)); // inside a hall its lamps shine from above
+ hemi.intensity=lerp(.7,.8,day);hemi.color.copy(blend('#4a628f','#b4c4d6',day));
+ const night=on>.5,shine=night?(on-.5)*lerp(3,3.4,hall):lerp(.12,1,Math.min(1,day*1.15))*(1-on);sc.environment=night?nightEnv:dayEnv;
+ sc.traverse(o=>{for(const m of [o.material||[]].flat())if(m.isMeshStandardMaterial){m.envMapIntensity=shine;if(/^(Lit window|Lamp)/.test(m.name))m.emissiveIntensity=(m.userData.lit??=m.emissiveIntensity)*lerp(.25,1.25,on)}});
+ lampM.opacity=on;for(const c of cars)c.l.material.opacity=lerp(.2,.9,on);poolM.opacity=.42*on;win.color.copy(blend('#5d5548','#ffd694',on));win2.color.copy(blend('#5a93b8','#8fd0f5',on));for(const m of [sA,sB])m.emissiveIntensity=.2*on;
+ const warmth=low*Math.min(1,day*1.6);blend(blend('#070b13','#2c353f',day).getStyle(),'#4a3428',warmth*.75);sc.fog.color.copy(c1);stage.style.setProperty('--far',c1.getStyle());stage.style.setProperty('--sky',blend(blend('#05070c','#4a5a6b',day).getStyle(),'#a85f38',warmth*.75).getStyle())};
 const v3=new T.Vector3();let lastOp=-1;
 go=dt=>{
  const k=calm?1:1-Math.exp(-dt*3.2);if(auto)want.th=.5+Math.sin(S.t*.1)*.3;
@@ -478,7 +494,8 @@ go=dt=>{
  const slow=calm?.6:3.2,spin=n=>dt*Math.max(n/3000*slow,Math.min(n,4)*.08);rot.rotation.x+=spin(S.rpm);rot2.rotation.x+=spin(S.srpm); // a shaft that is only turned slowly is shown a little faster than its share
  const hr=clamp(rejected()/215,0,1.2),mist=clamp(1.3-.02*S.air,.4,1.3); // vapour shows less in warm air
  for(const [i,u] of plume.entries()){const inside=i>=vapour;if(inside&&!(u.p.visible=ctCut.open))continue;if(!calm)u.k=(u.k+dt*.045)%1;const a=u.k,H=u.o>.2?hr*(inside?1:mist):lit*mist,w=inside?.6:1.5;u.p.position.set(u.x-(inside?0:a*a*14)+Math.sin(u.w+a*5)*w,u.y0+a*u.h,u.z+Math.cos(u.w+a*4)*w);u.p.scale.setScalar(lerp(u.s0,u.s1,a));u.p.material.opacity=u.o*Math.min(1,a*7)*(1-a)*H}
- for(const b of beacon)b.material.opacity=calm?.7:Math.sin(S.t*2.6)>0?.9:.12;
+ relight(dt,k);
+ for(const b of beacon)b.material.opacity=(calm?.7:Math.sin(S.t*2.6)>0?.9:.12)*(.35+.65*sky.lamps);
  if(!calm)for(const c of cars)c.g.position.x=c.d*(((S.t*7+c.o)%150)-75)+6;
  {const e=lerp(hot.emissiveIntensity,lit*.9,k);for(const m of hotM)m.emissiveIntensity=e}gFire.material.opacity=lerp(gFire.material.opacity,lit*see*.6,k);
  for(const f of flows){const s=f[3]=='fuel'?lit:f[3]=='oil'?S.oil/100:f[3]=='steam'?S.q/360:f[3]=='cw'?S.cw/100:f[3]=='raw'||f[3]=='clear'?Math.min(1,hr):f[3]=='pure'?S.q/360:f[3]=='p1'?S.mw/280:f[3]=='p2'?S.st/140:f[3]=='p'?total()/420:1;f[0].offset.x-=dt*s*1.1;f[1].color.copy(f[2]).multiplyScalar(s<.05?.15:.35+.65*s)}

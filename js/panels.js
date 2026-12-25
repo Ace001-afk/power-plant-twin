@@ -3,13 +3,15 @@ const fmt=(v,d=0)=>v.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFrac
 const setText=(e,t)=>{if(e.textContent!=t)e.textContent=t};
 /* text of a reading, or No data when the recording has nothing for one of its fields */
 const rd=(fields,t)=>fields.split(' ').some(f=>S.no.has(f))?'No data':t;
-/* time on the page: now, the time in the recording, or the time since the start of the plant began */
-const clock=(x=recT)=>!rec&&!S.boot?new Date().toLocaleTimeString('en-GB'):rec?.date?new Date(x*1000).toISOString().slice(11,19):[x/3600,x/60%60,x%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+/* time on the page: now, the time in the recording, or the time since the film began */
+const clock=(x=recT)=>!rec&&!film?new Date().toLocaleTimeString('en-GB'):rec?.date?new Date(x*1000).toISOString().slice(11,19):[x/3600,x/60%60,x%60].map(v=>String(Math.floor(v)).padStart(2,'0')).join(':');
+/* hour of the day for the light. lightBy: '' follows the time on the page, else day or night */
+let lightBy='';const hourNow=()=>{const d=new Date();return lightBy=='day'?NOON:lightBy?0:film?(film.from+recT/3600)%24:rec?rec.date?recT/3600%24:NOON:d.getHours()+d.getMinutes()/60};
 const day=x=>rec.date?new Date(x*1000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'}):'';
 /* limits: name, unit, end of the scale, value, decimals, marks, field. Teal is healthy, red means a limit is passed */
 const G=[['Bearing 2 vibration','mm/s',17,()=>S.vib,1,[['Alarm',LIMIT.vib[0]],['Trip',LIMIT.vib[1]]],'vib'],['Condenser pressure','mbar',230,()=>S.vac,0,[['Alarm',LIMIT.vac[0]],['Trip',LIMIT.vac[1]]],'vac'],['Bearing 2 temperature','°C',140,()=>S.temp,0,[['Alarm',LIMIT.temp[0]]],'temp']];
 $('gauges').innerHTML=G.map(([n,u,m,,,k])=>`<div class="lim"><div class="row"><span>${n}</span><b><span></span><small>${u}</small></b></div><div class="trk"><i></i>${k.map(q=>`<u style="left:${q[1]/m*100}%"></u>`).join('')}</div><div class="tks"><em></em>${k.map(q=>`<small style="left:${q[1]/m*100}%">${q[0]} ${q[1]}</small>`).join('')}</div></div>`).join('');
-/* colour of a limit bar. While the plant starts, a limit can be passed only because it is not in use yet: air is still in the condenser */
+/* colour of a limit bar. While the plant starts or stops, a limit can be passed only because it is not in use: air is in the condenser */
 const tone=(g,v)=>v>g[5][0][1]?S.boot?'#77828e':C.red:C.teal;
 const lims=[...$('gauges').children].map(e=>[e,e.querySelector('b span'),e.querySelector('i'),e.querySelector('em'),e.querySelectorAll('.tks small')]);
 function log(t,k,at=clock()){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement('span');tm.textContent=at;s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove()}
@@ -49,7 +51,7 @@ const pins=[...document.querySelectorAll('.pin')];
 /* what the message over the 3D view says: colour, title, text, the fault button that its button presses, or the area that its button shows */
 function notice(){
  if(S.drill)return drillNotice();
- if(S.boot)return bootNotice();
+ if(film)return filmNotice();
  const so=()=>{const f=faults().at(-1);return f?` Cost so far ${cash(cost(lossAt(f,recT),prices()))}.`:''},trip=k=>S.early[k]?.limit==LIMIT[k][1]&&S.early[k],e=soonest();
  if(rec){const [a,b]=LIMIT.vib,[c,d]=LIMIT.vac,high=(k,n,v,t)=>S.no.has(k)?[C.red,n+' alarm',`The sensor is silent. Its last reading was ${v}.`]:[C.red,n+' '+v,trip(k)?`Above the alarm limit of ${LIMIT[k][0]}. Trip limit ${LIMIT[k][1]} expected ${span(trip(k))}.`:t,'',WATCH[k][4]];
   if(S.gap)return[C.amber,'No readings at this time','The recording has a gap here. The 3D view keeps the last state.'];
@@ -65,12 +67,6 @@ function notice(){
  if(S.sm=='fault')return[S.alarm2?C.red:C.amber,`Condenser pressure ${fmt(S.vac)} mbar`,S.alarm2?`Above the alarm limit. The steam turbine trips at 200${trip('vac')?', expected '+span(trip('vac')):''}.`:'Cooling flow is falling. '+(S.early.vac?`Alarm limit 120 expected ${span(S.early.vac)}.`:'Alarm at 120, trip at 200.'),'fault2'];
  if(S.mode=='start')return[C.blue,'Gas turbine starting',`${fmt(S.rpm)} of 3,000 rpm`];
  if(S.sm=='start')return[C.blue,'Steam turbine starting',`${fmt(S.srpm)} of 3,000 rpm`]}
-/* while the plant starts: the step and why it is done, at the end what the start took */
-function bootNotice(){
- const {n,area,text}=STEPS[boot.n];if(!bootDone())return[C.blue,`Step ${boot.n+1} of ${STEPS.length}: ${n}`,text,'',area];
- const p=prices(),whose=costs.sent?"the link's":costs.own[costs.cur]?'your':'example';
- return[C.teal,`Plant started: ${mw(total())} after ${DONE/60} hours`,`Until now it burned gas for ${cash(boot.gas[DONE]*p[1])} and made power for ${cash(boot.made[DONE]*p[0])}, at ${whose} prices.`,'go','','Back to normal']}
-$('steps').lastElementChild.innerHTML=STEPS.map((s,i)=>`<li><button data-step="${i}"><i class="dot"></i><span>${s.n}</span><small>${Math.floor(s.at/60)}:${String(s.at%60).padStart(2,'0')}</small></button></li>`).join('');
 function ui(){
  const a=area(),label=(id,t)=>setText($(id).querySelector('span')||$(id),t);
  const sub=a=='gt'?btns(p=>p.u=='gt'):'';if($('sub').dataset.a!=a){$('sub').dataset.a=a;$('sub').innerHTML=sub}
@@ -79,14 +75,14 @@ function ui(){
  const b1=!S.hush&&(S.mode=='fault'||S.mode=='trip'),b2=!S.hush&&(S.sm=='fault'||S.sm=='trip'),bad3=S.alarm3?DRILLS[S.wrong].area:'',old=serviceOn?dueSoon():[];
  const warned=soonest()?.[0];
  pins.forEach(b=>{const k=b.dataset.k,p=PARTS[k];b.hidden=a=='gt'?p.u!='gt':!!p.u;b.classList.toggle('on',k==sel);b.classList.toggle('bad',b1&&(k=='brg'||k=='gt')||b2&&(k=='st'||k=='cool'&&S.sm=='fault'&&!S.drill)||!!bad3&&(k==bad3||k==PARTS[bad3].u));b.classList.toggle('warn',!!warned&&(k==WATCH[warned][4]||k=='gt'&&WATCH[warned][5]=='gt')||old.includes(k));b.w=b.lastChild.offsetWidth});
- $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('cost').setAttribute('aria-pressed',costOn);label('cost',costOn?'Hide the cost':'Cost of a fault');$('service').setAttribute('aria-pressed',serviceOn);$('train').setAttribute('aria-pressed',S.drill);label('train',S.drill?'Stop training':'Training');$('boot').setAttribute('aria-pressed',S.boot);label('boot',S.boot?'Back to normal':'Start the plant');
- const few=S.drill||S.boot;$('acts').classList.toggle('few',few);for(const i of ['tour','cost','service'])$(i).hidden=few;$('link').hidden=$('boot').hidden=S.drill;$('train').hidden=$('events').hidden=S.boot;$('steps').hidden=!S.boot;$('play').hidden=!rec&&!S.boot;$('try').hidden=$('loadl').hidden=$('airl').hidden=!!rec||few;
+ $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('cost').setAttribute('aria-pressed',costOn);label('cost',costOn?'Hide the cost':'Cost of a fault');$('service').setAttribute('aria-pressed',serviceOn);$('train').setAttribute('aria-pressed',S.drill);label('train',S.drill?'Stop training':'Training');$('film').setAttribute('aria-pressed',!!film);label('film',film?'Back to normal':'Fast motion');if(film||S.drill)showFilms(false);
+ const few=S.drill||!!film;$('acts').classList.toggle('few',few);for(const i of ['tour','cost','service'])$(i).hidden=few;$('copy').hidden=$('film').hidden=S.drill;$('train').hidden=$('events').hidden=!!film;$('steps').hidden=!film;$('more').hidden=!film||film.k=='start';$('limits').hidden=film?.k=='day';$('play').hidden=!rec&&!film;$('try').hidden=$('loadl').hidden=$('airl').hidden=!!rec||few;
  $('money').hidden=!costOn;$('part').hidden=costOn;$('part').classList.toggle('first',serviceOn||few);label('open',opT?'Close turbines':'Open turbines');
  $('tour').setAttribute('aria-pressed',tour>=0);label('tour',tour>=0?'Stop tour':'Follow the energy');
  $('cap').hidden=tour<0;if(tour>=0){const [n,t,d]=$('cap').children;n.textContent=`${tour+1} of ${TOUR.length}`;t.textContent=PARTS[sel].n;d.textContent=PARTS[sel].d}
  label('fault',{run:'Bearing fault',fault:'Stop bearing fault',trip:'Restart gas turbine',start:'Gas turbine starting…'}[S.mode]);$('fault').disabled=S.mode=='start';
  label('fault2',{run:'Cooling pump fault',fault:'Stop pump fault',trip:'Restart steam turbine',start:'Steam turbine starting…'}[S.sm]);$('fault2').disabled=S.sm=='start'||S.mode!='run'&&S.sm=='run';
- const off=[S.mode,S.sm].map(m=>m=='off'),[t,k]=S.boot?boot.n<1?['Plant stopped','#98a3af']:bootDone()?['Running',C.teal]:['Starting up',C.blue]:S.drill&&drill.phase!='done'?S.hush?['Training',C.blue]:['Alarm',C.red]:S.gap?['No data',C.amber]:S.mode=='trip'?['Gas turbine tripped',C.red]:S.sm=='trip'?['Steam turbine tripped',C.red]:rec&&(b1||b2||S.hot)?['Alarm',C.red]:b1||b2?['Fault developing',C.amber]:S.mode=='run'&&S.sm!='start'&&soonest()?['Early warning',C.amber]:S.mode=='start'||S.sm=='start'?['Starting up',C.blue]:off[0]||off[1]?[(off[0]&&off[1]?'Plant':off[0]?'Gas turbine':'Steam turbine')+' stopped','#98a3af']:['Running',C.teal];label('state',t);$('state').style.setProperty('--k',k);$('state').classList.toggle('pulse',k!=C.teal&&k!='#98a3af');
+ const off=[S.mode,S.sm].map(m=>m=='off'),[t,k]=S.boot?resting()?['Plant stopped','#98a3af']:film.k=='start'?filmDone()?['Running',C.teal]:['Starting up',C.blue]:film.n?['Stopping',C.blue]:['Running',C.teal]:S.drill&&drill.phase!='done'?S.hush?['Training',C.blue]:['Alarm',C.red]:S.gap?['No data',C.amber]:S.mode=='trip'?['Gas turbine tripped',C.red]:S.sm=='trip'?['Steam turbine tripped',C.red]:rec&&(b1||b2||S.hot)?['Alarm',C.red]:b1||b2?['Fault developing',C.amber]:S.mode=='run'&&S.sm!='start'&&soonest()?['Early warning',C.amber]:S.mode=='start'||S.sm=='start'?['Starting up',C.blue]:off[0]||off[1]?[(off[0]&&off[1]?'Plant':off[0]?'Gas turbine':'Steam turbine')+' stopped','#98a3af']:['Running',C.teal];label('state',t);$('state').style.setProperty('--k',k);$('state').classList.toggle('pulse',k!=C.teal&&k!='#98a3af');
  $('loadv').textContent=Math.round(S.load*100)+'%';$('airv').textContent=Math.round(S.air)+' °C';panels()}
 /* forecast chart: the readings up to the middle, then the time in which the next limit is expected. It shows 2 hours to each side, less when the limit is near, more when there are few readings (simulation: 8 seconds) */
 const CURVE={brg:'vib',st:'vac'},SPANS=[900,1800,3600,7200,21600,86400],far=(e,gap)=>!rec?8:e&&SPANS.find(h=>h>e.b*1.15&&h>=gap*.6)||SPANS.find(h=>h>=7200&&h>=gap)||86400;let peek=-1;
@@ -106,13 +102,15 @@ $('part').addEventListener('pointermove',e=>{const s=e.target.closest('.fore');i
 const PATH=['gt','com','bur','tur','hrsg'];let built='';
 const energyRows=[['Gas turbine power',C.amber],['Steam turbine power',C.teal],['Cooling towers',C.blue],['Stack','#98a3af'],['Other losses','#5f6a76']];
 function build(){const p=PARTS[sel];
- $('part').innerHTML=`<h2>${p.n}</h2>${S.drill||S.boot?'':`<p>${p.d}</p>`}`+p.r().map((r,i)=>`<div class="row"><span>${r[0]}${S.drill?`<small>normal ${usual[sel][i]}</small>`:''}</span><b></b></div>`).join('')+(S.drill?ACTS[sel]?`<button class="act" data-act="${sel}">${ACTS[sel]}</button><p class="told" role="status"></p>`:`<p class="est">${sel=='ctl'?'Nothing can be done from here.':'Choose an area or a part to act there.'}</p>`:'')
- +(sel=='all'?`<h3>Where the fuel energy goes</h3><div class="stack">${energyRows.map(r=>`<i style="--k:${r[1]}"></i>`).join('')}</div>${energyRows.map((r,i)=>`<div class="key" style="--k:${r[1]}"><i></i><span>${r[0]}${S.boot&&i==3?' and warming up':''}</span><b></b></div>`).join('')}`
- :PATH.includes(sel)?`<h3>Gas temperature along the way, °C</h3><div class="temps">${[['Compressed','com gt'],['Firing','bur gt'],['Exhaust','tur gt'],['Stack','hrsg gt']].map(t=>`<div class="${t[1].split(' ').includes(sel)?'hi':''}"><b></b><i></i><small>${t[0]}</small></div>`).join('')}</div>`:CURVE[sel]&&!S.boot?curveBox(CURVE[sel]):'')}
+ $('part').innerHTML=`<h2>${p.n}</h2>${S.drill||film?'':`<p>${p.d}</p>`}`+p.r().map((r,i)=>`<div class="row"><span>${r[0]}${S.drill?`<small>normal ${usual[sel][i]}</small>`:''}</span><b></b></div>`).join('')+(S.drill?ACTS[sel]?`<button class="act" data-act="${sel}">${ACTS[sel]}</button><p class="told" role="status"></p>`:`<p class="est">${sel=='ctl'?'Nothing can be done from here.':'Choose an area or a part to act there.'}</p>`:'')
+ +(sel=='all'?`<h3>Where the fuel energy goes</h3><div class="stack">${energyRows.map(r=>`<i style="--k:${r[1]}"></i>`).join('')}</div>${energyRows.map((r,i)=>`<div class="key" style="--k:${r[1]}"><i></i><span>${r[0]}${film?.k=='start'&&i==3?' and warming up':''}</span><b></b></div>`).join('')}`
+ :PATH.includes(sel)?`<h3>Gas temperature along the way, °C</h3><div class="temps">${[['Compressed','com gt'],['Firing','bur gt'],['Exhaust','tur gt'],['Stack','hrsg gt']].map(t=>`<div class="${t[1].split(' ').includes(sel)?'hi':''}"><b></b><i></i><small>${t[0]}</small></div>`).join('')}</div>`:CURVE[sel]&&!film?curveBox(CURVE[sel]):'')}
+/* a film of a start or a stop: nothing runs yet, or everything has stopped */
+const resting=()=>film.k=='start'?!film.n:S.mode=='off'&&S.sm=='off';
 /* short reading and colour of every area, for the list and for the screens in the control room */
 const states=()=>{const no='#77828e',A={all:[mw(total()),S.mode=='run'&&S.sm=='run'&&!soonest()?C.teal:S.mode=='trip'||S.sm=='trip'?C.red:C.amber],gas:[fuel().toFixed(1)+' kg/s',on()?C.teal:no],gt:[mw(S.mw),S.mode=='run'&&!S.early.vib&&!S.early.temp?C.teal:S.mode=='trip'?C.red:S.mode=='off'?no:C.amber],hrsg:[fmt(steam())+' kg/s',S.q>45?C.teal:C.amber],st:[mw(S.st),S.sm=='trip'?C.red:S.sm=='run'&&S.st>1&&!S.early.vac?C.teal:S.sm=='off'?no:C.amber],cool:[fmt(S.cw)+'% flow',S.cw>90?C.teal:C.amber],yard:[mw(Math.abs(toGrid())),total()>1?C.teal:C.amber],water:[fmt(rejected()/2.45*1.25)+' kg/s',C.teal],ctl:[`${+on()+(S.st>1)} of 2 units`,C.teal]};
  if(S.no.size)for(const [k,f] of Object.entries({all:'mw st',gas:'fuel',gt:'mw',hrsg:'q',st:'st',cool:'cw',yard:'mw st',water:'q st',ctl:'mw st'}))if(rd(f,'')) A[k]=['No data',no];
- if(S.boot){const b=(k,off,ready)=>A[k][1]=off?no:ready?C.teal:C.blue;b('all',!boot.n,bootDone());b('gas',!flame(),1);b('gt',S.mode=='off',S.mode=='run');b('hrsg',S.q<1,S.sm!='off');b('st',S.sm=='off',S.sm=='run');b('cool',S.cw<1,S.cw>90);b('water',rejected()<1,1);b('yard',0,1);if(toGrid()<0)A.yard[0]=mw(-toGrid())+' in'}
+ if(S.boot){const b=(k,off,ready)=>A[k][1]=off?no:ready?C.teal:C.blue,up=film.k=='start';b('all',resting(),up?filmDone():!film.n);b('gas',!flame(),1);b('gt',S.mode=='off',S.mode=='run');b('hrsg',S.q<1,up?S.sm!='off':S.mode=='run');b('st',S.sm=='off',S.sm=='run');b('cool',S.cw<1,S.cw>90);b('water',rejected()<1,1);b('yard',0,1);if(toGrid()<0)A.yard[0]=mw(-toGrid())+' in'}
  if(S.hush)for(const k in A)A[k][1]=C.teal;else if(S.alarm3){const k=DRILLS[S.wrong].area;A[PARTS[k].u||k][1]=A.all[1]=C.red}
  return A};
 /* cost of a fault: shown in place of the area. A recording is measured, the simulation is worked out for a number of hours.
@@ -169,24 +167,24 @@ function servicePanel(){
  h+=note;if(h!=jobsNow||!$('part').querySelector('.fine')){jobsNow=h;$('part').innerHTML=h}}
 function showService(v){serviceOn=v;if(v){costOn=false;if(tour>=0)tour=-1}ui();if(v&&matchMedia('(max-width:1079px)').matches)$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
 function panels(){
- const p=PARTS[sel],h=heat(),part=$('part'),mode=sel+(serviceOn?' service':S.drill?' drill':S.boot?' boot '+(toGrid()<0):'');if(built!=mode){built=mode;serviceOn||build()}if(costOn)costPanel();
+ const p=PARTS[sel],h=heat(),part=$('part'),mode=sel+(serviceOn?' service':S.drill?' drill':film?' '+film.k+(toGrid()<0):'');if(built!=mode){built=mode;serviceOn||build()}if(costOn)costPanel();
  if(serviceOn)servicePanel();else p.r().forEach((r,i)=>setText(part.querySelectorAll('.row b')[i],r[1]));
  if(S.drill&&ACTS[sel]){part.querySelector('.act').disabled=drill.phase=='done';setText(part.querySelector('.told'),drill.note?.k==sel?drill.note.text:'')}
  if(serviceOn);else if(sel=='all'){const none=!!rd('mw st fuel',''),g=h?S.mw/h*100:0,s=h?Math.min(S.st/h*100,98.5-10-g):0,l=h?1.5:0,k=h?S.boot?Math.max(10,98.5-g-S.q/h*100):10:0,v=none?[0,0,0,0,0]:[g,s,h?100-g-s-k-l:0,k,l];
   part.querySelectorAll('.stack i').forEach((e,i)=>e.style.width=`calc(${v[i].toFixed(1)}% - 2px)`);part.querySelectorAll('.key b').forEach((e,i)=>setText(e,none?'No data':v[i].toFixed(1)+'%'))}
  else if(PATH.includes(sel)){const v=[comp(),fire(),exh(),stackT()];part.querySelectorAll('.temps div').forEach((e,i)=>{setText(e.children[0],fmt(v[i]));e.children[1].style.height=Math.max(2,v[i]/1400*56)+'px'})}
- if(CURVE[sel]&&!serviceOn&&!S.boot)curve(CURVE[sel]);
+ if(CURVE[sel]&&!serviceOn&&!film)curve(CURVE[sel]);
  setText($('most'),rec||S.air==15?'rated 432 MW':`up to ${fmt(most())} MW at ${Math.round(S.air)} °C`);
  setText($('mw'),rd('mw st','')?'–':fmt(total()));
  const y=v=>(83.5-v/TOP*84).toFixed(1),L=f=>hist.map((v,i)=>`${i*4.5} ${y(f(v))}`),a=L(v=>v[0]),b=L(v=>v[0]+v[1]),tr=$('trend').children;
  tr[1].setAttribute('d',`M0 84L${a.join('L')}L270 84Z`);tr[2].setAttribute('d',`M${a.join('L')}L${[...b].reverse().join('L')}Z`);tr[3].setAttribute('d','M'+a.join('L'));tr[4].setAttribute('d','M'+b.join('L'));
  const at=look<0?[S.mw,S.st]:hist[look];tr[5].toggleAttribute('hidden',look<0);if(look>=0){tr[5].setAttribute('x1',look*4.5);tr[5].setAttribute('x2',look*4.5)}
- setText($('ago'),rec||S.boot?clock(look<0?histT:lerp(histT,recT,look/60))+(look<0?'':': '+mw(at[0]+at[1])):look<0?'1 minute ago':look==60?'Now':`${60-look} s ago: ${mw(at[0]+at[1])}`);setText($('now'),rec||S.boot?clock():'now');$('split').querySelectorAll('b').forEach((e,i)=>setText(e,mw(at[i])));
+ setText($('ago'),rec||film?clock(look<0?histT:lerp(histT,recT,look/60))+(look<0?'':': '+mw(at[0]+at[1])):look<0?'1 minute ago':look==60?'Now':`${60-look} s ago: ${mw(at[0]+at[1])}`);setText($('now'),rec||film?clock():'now');$('split').querySelectorAll('b').forEach((e,i)=>setText(e,mw(at[i])));
  G.forEach((g,i)=>{const none=S.no.has(g[6]),v=none?0:g[3](),hot=v>g[5][0][1]&&!S.boot,[e,t,f]=lims[i];setText(t,none?'No data':v.toFixed(g[4]));e.classList.toggle('none',none);e.classList.toggle('hot',hot);f.style.width=clamp(v/g[2]*100,none?0:1,100)+'%';f.style.setProperty('--k',tone(g,v));
-  const w=S.early[g[6]],[,,,m,marks]=lims[i];setText(m,w?span(w,'–'):S.boot&&v>g[5][0][1]?'not in use yet':'');m.classList.toggle('idle',S.boot);marks.forEach((q,n)=>q.classList.toggle('next',!!w&&w.limit==g[5][n][1]))});
+  const w=S.early[g[6]],[,,,m,marks]=lims[i];setText(m,w?span(w,'–'):S.boot&&v>g[5][0][1]?'not in use'+(film.k=='start'?' yet':''):'');m.classList.toggle('idle',S.boot);marks.forEach((q,n)=>q.classList.toggle('next',!!w&&w.limit==g[5][n][1]))});
  const A=serviceOn?dueStates():states();
  for(const e of $('tabs').children){const [v,k]=A[e.dataset.k];setText(e.lastChild,v);e.firstChild.style.setProperty('--k',k)}
- if(S.boot)[...$('steps').lastElementChild.children].forEach((e,i)=>{const b=e.firstChild,now=i==boot.n&&!bootDone();if(now)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.firstChild.style.setProperty('--k',now?C.blue:i<=boot.n?C.teal:'#77828e')});
+ if(film){stepMarks();if(film.k!='start')morePanel()}
  const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn);q.dataset.f=n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':n[5]||$(n[3]).textContent)}
  safeTop=n?al.offsetTop+al.offsetHeight+4:46;
  $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');

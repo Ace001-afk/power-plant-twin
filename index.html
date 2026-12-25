@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Power plant twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, train on hidden faults and see what maintenance is due. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -19,7 +19,7 @@
 <div id="alarm" hidden><div><b></b><span></span></div><button></button></div>
 <div id="cap" hidden><small></small><b></b><span></span></div>
 <div id="zoom"><button aria-label="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button><button aria-label="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><button aria-label="Reset the view"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2.3 6.2M4 5v6h6"/></svg></button></div>
-<div id="link"><span role="status"></span><button><svg viewBox="0 0 24 24"><path d="M10 14a4.2 4.2 0 0 0 6 0l3.2-3.2a4.2 4.2 0 0 0-6-6L11.8 6.2M14 10a4.2 4.2 0 0 0-6 0l-3.2 3.2a4.2 4.2 0 0 0 6 6l1.4-1.4"/></svg>Copy link</button></div>
+<div id="link"><span role="status"></span><button id="light"></button><button id="copy"><svg viewBox="0 0 24 24"><path d="M10 14a4.2 4.2 0 0 0 6 0l3.2-3.2a4.2 4.2 0 0 0-6-6L11.8 6.2M14 10a4.2 4.2 0 0 0-6 0l-3.2 3.2a4.2 4.2 0 0 0 6 6l1.4-1.4"/></svg>Copy link</button></div>
 </div>
 <div class="side" id="L">
 <section class="p" id="output">
@@ -39,16 +39,17 @@
 <div id="sub" class="tabs"></div>
 <div id="play" hidden>
 <button id="run" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
-<div id="line"><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"></svg><input id="seek" type="range" min="0" aria-label="Time in the recording"></div>
+<div id="line"><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"></svg><input id="seek" type="range" min="0" aria-label="Time shown"></div>
 <div id="when"><b></b><small></small></div>
 <button id="next">Next event</button>
 <label><span>Speed</span><select id="speed"></select></label>
 </div>
+<div id="films" hidden></div>
 <div id="acts">
 <button id="xray" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 3.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg><span>X-ray</span></button>
 <button id="open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9a8 6 0 0 1 16 0zM4 16a8 5 0 0 0 16 0zM4 12.5h16"/></svg><span>Open turbines</span></button>
 <button id="tour" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><path d="M7.4 18H15a3.5 3.5 0 0 0 0-7H9a3 3 0 0 1 0-6h9M15 2l3.4 3L15 8"/></svg><span>Follow the energy</span></button>
-<button id="boot" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v8.5M7 6.2a8 8 0 1 0 10 0"/></svg><span>Start the plant</span></button>
+<button id="film" aria-pressed="false" aria-expanded="false" aria-controls="films"><svg viewBox="0 0 24 24"><path d="M4 6l7.5 6L4 18zM12.5 6l7.5 6-7.5 6z"/></svg><span>Fast motion</span></button>
 <button id="cost" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Cost of a fault</span></button>
 <button id="service" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg><span>Maintenance</span></button>
 <button id="train" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Training</span></button>
@@ -57,6 +58,8 @@
 </div>
 </div>
 <div class="side" id="R">
+<section class="p" id="more" hidden></section>
+<section class="p" id="steps" hidden><h2></h2><ol></ol></section>
 <section class="p" id="part" aria-live="off"></section>
 <section class="p" id="money" hidden><h2>Cost of a fault</h2><p id="what"></p>
 <div class="two" id="which"><button data-u="gt">Gas turbine trip</button><button data-u="st">Steam turbine trip</button></div>
@@ -67,7 +70,6 @@
 <div id="plan"><div class="row sum"><label>Planned stop <input id="stop" type="number" min="0" max="8760" step="any" inputmode="decimal"> h</label><b></b></div><div class="trk"><i style="--k:var(--teal)"></i></div><p class="est"></p></div>
 <div id="prices"><label><small>Currency</small><select id="cur"></select></label><label><small>Power, per MWh</small><input id="pp" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label><label><small>Gas, per MWh</small><input id="pg" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label></div>
 <p><small id="terms"></small></p></section>
-<section class="p" id="steps" hidden><h2>Steps of the start</h2><ol></ol></section>
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
 <div id="try"><p><small>Try a fault and watch what trips</small></p>
 <div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button></div></div></section>
@@ -78,13 +80,18 @@
 <script type="importmap">{"imports":{"three":"./js/three-module.mjs"}}</script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="js/simulation.js"></script>
+<script src="js/light.js"></script>
 <script src="js/forecast.js"></script>
 <script src="js/cost.js"></script>
 <script src="js/recording.js"></script>
 <script src="js/service.js"></script>
 <script src="js/training.js"></script>
 <script src="js/startup.js"></script>
+<script src="js/shutdown.js"></script>
+<script src="js/gridday.js"></script>
+<script src="js/films.js"></script>
 <script src="js/panels.js"></script>
+<script src="js/film-panels.js"></script>
 <script src="js/models.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/playback.js"></script>

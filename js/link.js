@@ -6,10 +6,10 @@ const CODES={INR:'₹',USD:'$',EUR:'€',GBP:'£'},FAULTS={bearing:'fault',pump:
 function viewLink(){
  const q=[],add=(k,v)=>q.push(k+'='+v),two=v=>String(v).padStart(2,'0'),time=s=>two(Math.floor(s/3600))+':'+two(Math.floor(s/60)%60)+(s%60?':'+two(s%60):''),own=costs.own[costs.cur],bad=m=>m=='fault'||m=='trip';
  if(rec){const s=Math.floor(recT-rec.t0);if(!playing)setTime(rec.t0+s);add('day','example');add('time',time(s))}
- else{for(const k of ['load','air'])if($(k).value!=$(k).defaultValue)add(k,$(k).value);if(S.boot){const s=Math.floor(recT);if(!playing)bootTo(s);add('start',time(s))}else if(bad(S.mode))add('fault','bearing');else if(bad(S.sm))add('fault','pump')}
+ else{for(const k of ['load','air'])if($(k).value!=$(k).defaultValue)add(k,$(k).value);if(film){const s=Math.floor(recT);if(!playing)filmTo(s);add(film.link,time(s))}else if(bad(S.mode))add('fault','bearing');else if(bad(S.sm))add('fault','pump')}
  add('area',sel);if(xrT)add('xray',1);if(opT)add('open',1);if(costOn)add('cost',1);if(serviceOn)add('service',1);if(!rec&&costUnit=='st')add('unit','st');
  if(own||costs.cur!='₹')add('prices',[Object.keys(CODES).find(k=>CODES[k]==costs.cur),...own||[]].join('_'));for(const k in HOURS)if(costs[k]!=HOURS[k])add(k,costs[k]);
- const c=camView();if(c)add('camera',c.join('_'));
+ if(lightBy)add('light',lightBy);const c=camView();if(c)add('camera',c.join('_'));
  return location.href.replace(/[?#].*/,'')+'#'+q.join('&')}
 
 /* opens what the address asks for. A value that makes no sense is left out */
@@ -20,13 +20,15 @@ async function openLink(){
  // the numbers of the sender, so both see the same amounts. They are not saved
  const [code,...p]=(q.get('prices')||'INR').split('_'),known=Object.hasOwn(CODES,code),sent=known&&p.length==2&&p.every(v=>/^\d+(\.\d+)?(e[+-]?\d+)?$/.test(v)&&+v<=1e7);costs.cur=known?CODES[code]:'₹';if(sent)costs.own[costs.cur]=p.map(Number);else delete costs.own[costs.cur];costs.sent=sent;for(const k in HOURS)costs[k]=num(k,0,8760)??HOURS[k];fields();
  if(q.get('day')=='example'){await example();if(mine!=opened)return;if(rec?.made){setPlaying(false);setTime(rec.t0+(clocked(q.get('time'))||0))}}
- else{$('load').value=num('load',40,100)??$('load').defaultValue;S.load=$('load').value/100;$('air').value=num('air',0,45)??$('air').defaultValue;if(rec||S.drill||S.boot||S.mode!='run'||S.sm!='run')useSource(null);else if(S.air!=$('air').value)setAir(+$('air').value);const f=q.get('fault'),at=clocked(q.get('start'));if(at>=0)showStart(at,false);else if(Object.hasOwn(FAULTS,f))$(FAULTS[f]).click();costUnit=q.get('unit')=='st'?'st':'gt'}
+ else{$('load').value=num('load',40,100)??$('load').defaultValue;S.load=$('load').value/100;$('air').value=num('air',0,45)??$('air').defaultValue;if(rec||S.drill||film||S.mode!='run'||S.sm!='run')useSource(null);else if(S.air!=$('air').value)setAir(+$('air').value);const f=q.get('fault'),shown=Object.keys(FILMS).find(k=>clocked(q.get(FILMS[k].link))>=0);if(shown)showFilm(shown,clocked(q.get(FILMS[shown].link)),false);else if(Object.hasOwn(FAULTS,f))$(FAULTS[f]).click();costUnit=q.get('unit')=='st'?'st':'gt'}
  xrT=+(q.get('xray')=='1');opT=+(q.get('open')=='1');const area=q.get('area');pick(Object.hasOwn(PARTS,area)?area:'all');
  const c=(q.get('camera')||'').split('_').map(Number);if(c.length==5&&c.every(Number.isFinite))camView(c);
- if(S.boot);else if(q.get('service')=='1'&&q.get('cost')!='1')showService(true);else{serviceOn=false;showCost(q.get('cost')=='1')}}
+ setLight(['day','night'].includes(q.get('light'))?q.get('light'):'');
+ if(film);else if(q.get('service')=='1'&&q.get('cost')!='1')showService(true);else{serviceOn=false;showCost(q.get('cost')=='1')}}
 addEventListener('hashchange',openLink);
 
-{const [note,button]=$('link').children;let timer;const say=t=>{note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>note.textContent='',5000)};
+{const note=$('link').firstElementChild,button=$('copy');let timer;const say=t=>{note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>note.textContent='',5000)};
+ $('light').onclick=()=>{const k=Object.keys(LIGHTS);setLight(k[(k.indexOf(lightBy)+1)%3]);say(LIGHTS[lightBy][1])};
  button.onclick=async()=>{
   if(rec&&!rec.made)return say('A link cannot hold your file. It stays on this device.');
   const url=viewLink(),mine=/[&#](prices|off|stop)=/.test(url);

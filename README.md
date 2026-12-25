@@ -8,9 +8,17 @@ Then open http://localhost:5173. It needs internet access for Three.js and the f
 
 The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
 
-## Start the plant
+## Fast motion
 
-**Start the plant** shows a full start from standstill, two days after the plant stopped: cooling water, blowing out old gas, the flame, the gas turbine, the boiler and at last the steam turbine. Three hours pass in about two minutes. Pause at any time, move the slider, or choose a step in the list. The view follows the steps until you choose another area. The start ends at the load and air temperature that were set before. Times and values are round examples.
+**Fast motion** opens a menu with three things that take hours in a real plant. Pause at any time, move the slider, or choose a step in the list. Times and values are round examples.
+
+- **Start the plant**: a full start from standstill, two days after the plant stopped. Cooling water, blowing out old gas, the flame, the gas turbine, the boiler and at last the steam turbine. Three hours in about two minutes. It ends at the load and air temperature that were set before.
+- **Stop the plant**: a planned stop in nine steps. A chart and a small table beside it compare the stop with a trip: how much the gas in the turbine cools at once, how much power is lost at once, and how long the grid has to react.
+- **A day on the grid**: demand rises in the morning and in the evening, and solar power is strong at midday. The plant follows what is left, and the page counts gas, CO₂ and money. The price of power changes with the time of day, its average is the price you set under **Cost of a fault**. At midday the plant can lose money, in the evening it earns it back.
+
+## Day and night
+
+The light follows the clock on the page: your own time in the simulation, the recorded time in a recording, and the time of day in fast motion. After dark the lamps, windows and halls are lit. **Auto light** changes to always day, then always night.
 
 ## Weather, maintenance and training
 
@@ -20,7 +28,7 @@ The readings are simulated. The page can also play back a recording: a made-up e
 
 ## Link to a view
 
-**Copy link** copies an address that opens the page as you see it: the moment in the example day or in the start of the plant, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
+**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
 
     https://ace001-afk.github.io/power-plant-twin/#day=example&time=23:00&area=brg&cost=1
 

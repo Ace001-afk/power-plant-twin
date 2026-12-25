@@ -9,7 +9,7 @@ const C={amber:'#f2a93b',teal:'#41d9b5',blue:'#4fa8ea',red:'#ff5a52',steam:'#e9e
    pace (how fast a fault grows), wrong and w (which of the four extra faults, and how far), foul (dirt in the compressor, 0 to 1), alarm3.
    bar (gas pressure), level (boiler water, %), trafo (transformer, °C): simulated only, a recording has no column for them.
    brgDue, pumpDue: the part has tripped a turbine and must be checked (js/service.js)
-   boot: the start of the plant is shown (js/startup.js). Only then: use (power the site needs, MW), and fuel is set too
+   boot: a start or a planned stop of the plant is shown (js/films.js). Only then: use (power the site needs, MW), and fuel is set too
    base: output of both turbines and heat in the gas in MW, before the fault of the simulation (js/cost.js).
    early: early warnings by field, {limit, a, b}: the limit is expected in a to b seconds (js/forecast.js) */
 let rec=null,recT=0; // the recording that is played back (null while the page simulates) and the time shown
@@ -23,9 +23,10 @@ const vac0=(a=warm())=>45*Math.exp(.022*a),stEff=()=>.39*(1-.0012*(vac0()-45)); 
 const most=()=>cap()+cap()/best()*(1-best()-.115)*stEff(); // both turbines at full load
 const eff=()=>S.fuel>0?clamp(S.mw/S.fuel/49,0,.6):best()*(1-.4*(1-clamp(share(),.4,1)))*(1-.08*S.foul);
 const on=()=>S.mw>1,flame=()=>on()||S.boot&&S.fuel>.1,heat=()=>S.fuel!=null?S.fuel*49:on()?S.mw/eff():0,fuel=()=>heat()/49;
-const low=()=>S.boot&&flame()&&share()<.4?share()/.4:1; // below 40% load the gas is cooler, only the start of the plant shows this
-const fire=()=>flame()?low()<1?lerp(lerp(650,900,S.rpm/3000),1180,low()):lerp(1180,1400,clamp((share()-.4)/.6,0,1)):S.boot?S.air+10:lerp(30,300,S.rpm/3000);
-const exh=()=>flame()?low()<1?lerp(lerp(300,420,S.rpm/3000),600,low()):600:S.boot?S.air+10:lerp(30,240,S.rpm/3000);
+const low=()=>S.boot&&flame()&&share()<.4?share()/.4:1; // below 40% load the gas is cooler, only a start or a planned stop shows this
+const fire=()=>flame()?low()<1?lerp(lerp(650,900,S.rpm/3000),1180,low()):lerp(1180,1400,clamp((share()-.4)/.6,0,1)):S.boot?blown(300):lerp(30,300,S.rpm/3000);
+const blown=t=>lerp(S.air+10,t,(S.rpm/3000)**2); // air without a flame: the compressor warms it, the more the faster it turns
+const exh=()=>flame()?low()<1?lerp(lerp(300,420,S.rpm/3000),600,low()):600:S.boot?blown(240):lerp(30,240,S.rpm/3000);
 const stackT=()=>S.boot?lerp(S.air+10,110,clamp(S.q/120,0,1)):on()?110:lerp(30,80,S.rpm/3000);
 const siteUse=()=>S.boot?S.use:total()*.02,toGrid=()=>total()-siteUse();
 const comp=()=>lerp(20+warm(),410+2.3*warm(),(S.rpm/3000)**2),ratio=()=>lerp(1,18,(S.rpm/3000)**2*(flame()?.75+.25*share():.3)*(1-.22*S.foul));

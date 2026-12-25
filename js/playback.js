@@ -23,35 +23,38 @@ function setTime(x){
 /* the next warning, alarm, trip, stop or start, shown from a few seconds before it happens */
 const lead=()=>Math.min(3600,speed*3),nextEvent=()=>rec.events.find(e=>e.k&&e.t-lead()>recT+1e-3);
 function timeline(){
- if(document.activeElement!=$('seek')||playing)$('seek').value=recT-(rec?rec.t0:0);$('seek').setAttribute('aria-valuetext',rec?`${clock()} ${day(recT)}`:`${clock()}, ${STEPS[boot.n].n}`);
- const [b,s]=$('when').children;setText(b,clock());setText(s,rec&&day(recT)||'since the start');$('next').disabled=rec?!nextEvent():bootDone()}
+ if(document.activeElement!=$('seek')||playing)$('seek').value=recT-(rec?rec.t0:0);$('seek').setAttribute('aria-valuetext',rec?`${clock()} ${day(recT)}`:`${clock()}, ${film.steps[film.n].n}`);
+ const [b,s]=$('when').children;setText(b,clock());setText(s,rec?day(recT)||'since the start':film.since);$('next').disabled=rec?!nextEvent():filmDone()}
 function setPlaying(v){playing=v;$('run').setAttribute('aria-label',v?'Pause':'Play');$('run').innerHTML=`<svg viewBox="0 0 24 24"><path d="${v?'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z':'M8 5l11 7-11 7z'}"/></svg>`}
 function replay(dt){S.t+=dt;if(!playing)return;setTime(recT+dt*speed);if(recT>=rec.t1){setPlaying(false);panels()}}
 
 /* ---------- choosing the source ---------- */
 const about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
-/* ---------- start of the plant (js/startup.js): it uses the same play bar, recT is the time since it began ---------- */
-function bootTo(x){
- recT=clamp(x,0,DONE*60);const m=recT/60,n=stepAt(m),old=STEPS[boot.n],s=STEPS[n];Object.assign(S,bootAt(m),{mwh:minute(boot.made,m)});
- hist.forEach((h,i)=>{h[0]=minute(boot.mw,m*i/60);h[1]=minute(boot.st,m*i/60)});boot.n=n;
- const key=[n,S.mode,S.sm,bootDone()].join();
+/* ---------- films (js/films.js) use the same play bar, recT is the time since the film began ---------- */
+function filmTo(x){
+ recT=clamp(x,0,film.end*60);const m=recT/60,n=stepAt(m),old=film.steps[film.n],s=film.steps[n];Object.assign(S,film.at(m),{mwh:minute(film.made,m)});
+ hist.forEach((h,i)=>{h[0]=minute(film.mw,m*i/60);h[1]=minute(film.st,m*i/60)});film.n=n;
+ const key=[n,S.mode,S.sm,filmDone()].join();
  // the view goes along with the steps as long as the area of the step is selected
- if(old!=s&&(!old||sel==old.area)){if(s.xray){boot.had=xrT;xrT=1}else if(old?.xray)xrT=boot.had;pick(s.area)}else if(key!=boot.key)ui();boot.key=key;
+ const along=old!=s&&(!old||s.area&&sel==old.area);if(old!=s)offXray();if(along&&s.xray){film.had=xrT;xrT=1}if(along)pick(s.area||'all');else if(key!=film.key)ui();film.key=key;
  timeline()}
-/* x: seconds since it began */
-function showStart(x=0,run=true){
- useSource(null);costOn=serviceOn=false;makeBoot();S.boot=true;$('seek').max=DONE*60;$('seek').step=60;
- $('line').firstElementChild.innerHTML=(p=>`<path d="M0 40L${p}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${p}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`)(boot.mw.map((v,i)=>`${(i/DONE*1000).toFixed(1)} ${(39-(v+boot.st[i])/TOP*36).toFixed(1)}`).join('L'))+STEPS.slice(1).map(s=>`<path d="M${(s.at/DONE*1000).toFixed(1)} 0V40" stroke="${C.blue}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
- setText($('energy'),'Energy made, MWh');setText($('next'),'Next step');$('play').classList.add('steps');
- about([`Simulated: a start two days after the plant stopped. ${DONE/60} hours in about ${Math.round(STEPS.reduce((a,s)=>a+s.show,0)/60)} minutes. Times and values are examples.`]);
- setPlaying(run);bootTo(x);panels()}
-function bootStep(dt){S.t+=dt;if(!playing)return;bootTo(recT+dt*bootSpeed());if(bootDone()){setPlaying(false);panels()}}
-$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b){const s=STEPS[b.dataset.step],ended=bootDone();if(sel!=s.area)sel=STEPS[boot.n].area;bootTo(s.at*60);if(sel!=s.area)pick(s.area);if(ended)setPlaying(true);panels()}}; // after the end a step plays from there, while paused it stays paused
+/* X-ray that a step has switched on goes back to what it was before */
+const offXray=()=>{if(film&&film.had>=0){xrT=film.had;film.had=-1}};
+/* k: which film, x: seconds since it began */
+function showFilm(k,x=0,run=true){
+ useSource(null);costOn=serviceOn=false;histT=0;makeFilm(k);const {end,steps,mw,st}=film;$('seek').max=end*60;$('seek').step=60;stepList();moreBox();
+ const px=x=>(x/end*1000).toFixed(1),pts=mw.map((v,x)=>`${px(x)} ${(39-(v+st[x])/TOP*36).toFixed(1)}`).join('L');
+ $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+steps.slice(1).map(s=>`<path d="M${px(s.at)} 0V40" stroke="${C.blue}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
+ setText($('energy'),'Energy made, MWh');setText($('next'),k=='day'?'Next part':'Next step');$('play').classList.add('steps');
+ about([`Simulated: ${film.about}. ${lasts(film)} in about ${watch(film)}. Times and values are examples.`]);
+ setPlaying(run);filmTo(x);panels()}
+function filmStep(dt){S.t+=dt;if(!playing)return;filmTo(recT+dt*filmSpeed());if(filmDone()){setPlaying(false);panels()}}
+$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b){const s=film.steps[b.dataset.step],ended=filmDone();if(s.area&&sel!=s.area)sel=film.steps[film.n].area;filmTo(s.at*60);if(s.area&&sel!=s.area)pick(s.area);if(ended)setPlaying(true);panels()}}; // after the end a step plays from there, while paused it stays paused
 const template=()=>{const a=document.createElement('a');a.href='data/example-day.csv';a.download='example-day.csv';a.textContent='Get the example file';return a};
 const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
 /* what differs between a simulation and a recording on the page. r: the recording or null, made: it is the made-up example */
 function useSource(r,made){
- endDrill();boot=null;S.boot=false;rec=r;look=-1;told=-1;shown='';S.no.clear();
+ endDrill();offXray();film=null;S.boot=false;rec=r;look=-1;told=-1;shown='';S.no.clear();
  for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(r?made?'example':'file':'sim'));
  setText($('next'),'Next event');$('play').classList.remove('steps');
  setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
@@ -71,12 +74,12 @@ async function openText(get,name,made){
 const fileText=async f=>{if(f.size>1e8)fail('This file is larger than 100 MB. Export a shorter time.');const b=await f.arrayBuffer(),[x,y]=new Uint8Array(b);return new TextDecoder(x==255&&y==254?'utf-16le':x==254&&y==255?'utf-16be':'utf-8').decode(b)};
 const example=()=>openText(async()=>{const r=await fetch('data/example-day.csv');if(!r.ok)throw Error(r.status);return r.text()},'example-day.csv',true);
 document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
- if(k=='sim'){if(rec||S.boot)useSource(null);else intro()}
+ if(k=='sim'){if(rec||film)useSource(null);else intro()}
  if(k=='example')example();
  if(k=='file')$('file').click()};
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openText(()=>fileText(f),f.name)};
-$('run').onclick=()=>{if(!playing&&S.boot&&bootDone())bootTo(0);else if(!playing&&rec&&recT>=rec.t1)setTime(rec.t0);setPlaying(!playing)};
-$('seek').oninput=e=>{if(rec)setTime(rec.t0+ +e.target.value);else bootTo(+e.target.value);panels()};
-$('next').onclick=()=>{if(S.boot){bootTo((STEPS[boot.n+1]?.at??DONE)*60);panels();return}const e=nextEvent();if(e){setTime(e.t-lead());panels()}};
+$('run').onclick=()=>{if(!playing&&film&&filmDone())filmTo(0);else if(!playing&&rec&&recT>=rec.t1)setTime(rec.t0);setPlaying(!playing)};
+$('seek').oninput=e=>{if(rec)setTime(rec.t0+ +e.target.value);else filmTo(+e.target.value);panels()};
+$('next').onclick=()=>{if(film){filmTo((film.steps[film.n+1]?.at??film.end)*60);panels();return}const e=nextEvent();if(e){setTime(e.t-lead());panels()}};
 $('speed').onchange=e=>{speed=+e.target.value;timeline()};
 intro();
