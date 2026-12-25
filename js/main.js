@@ -1,12 +1,13 @@
 /* ---------- controls ---------- */
-document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b)pick(b.dataset.k)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(b){costOn=false;pick(b.dataset.k)}});
 $('xray').onclick=()=>{xrT=1-xrT;ui()};$('open').onclick=()=>{opT=1-opT;if(opT&&!['gt','st'].includes(area()))pick('gt');else ui()};
+$('cost').onclick=()=>showCost(!costOn);
 $('load').oninput=e=>{S.load=e.target.value/100;$('loadv').textContent=e.target.value+'%'};
-$('tour').onclick=()=>{if(tour>=0){tour=-1;ui()}else{tour=0;tt=0;pick(TOUR[0],1)}};
-$('fault').onclick=()=>{if(S.mode=='run'){S.mode='fault';S.f=0;log('Bearing 2 oil flow falling','a');pick('brg')}
+$('tour').onclick=()=>{if(tour>=0){tour=-1;ui()}else{tour=0;tt=0;costOn=false;pick(TOUR[0],1)}};
+$('fault').onclick=()=>{costUnit='gt';if(S.mode=='run'){S.mode='fault';S.f=0;log('Bearing 2 oil flow falling','a');pick('brg')}
  else if(S.mode=='fault'){S.mode='run';S.alarm=false;log('Bearing fault cleared','g')}
  else if(S.mode=='trip'){S.mode='start';log('Gas turbine restart begun','g')}ui()};
-$('fault2').onclick=()=>{if(S.sm=='run'){S.sm='fault';S.g=0;log('Cooling water pump failing','a');pick('st')}
+$('fault2').onclick=()=>{costUnit='st';if(S.sm=='run'){S.sm='fault';S.g=0;log('Cooling water pump failing','a');pick('st')}
  else if(S.sm=='fault'){S.sm='run';S.alarm2=false;log('Cooling flow restored','g')}
  else if(S.sm=='trip'){S.sm='start';S.alarm2=false;log('Steam turbine restart begun','g')}ui()};
 $('alarm').lastElementChild.onclick=e=>$(e.target.dataset.f)?.click();

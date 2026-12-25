@@ -43,6 +43,17 @@ The page follows bearing 2 vibration, condenser pressure and bearing 2 temperatu
 - There is no forecast in the first hour after a start, because a machine that warms up looks like a fault.
 - It is an estimate. A fault that suddenly speeds up comes earlier than forecast. In the example day the warning comes 57 minutes before the vibration alarm, but for about half of that time the forecast is too late, because the made-up fault speeds up twice.
 
+## Cost of a fault
+
+The button **Cost of a fault** shows what a fault costs: the sales that were lost, less the gas that was not burned.
+
+- It is counted from the first alarm until every turbine that ran before is back and the output has stopped rising. The average output and gas flow of the hour before the alarm are taken as what the plant would have gone on with.
+- Times without readings are not counted. Without `fuel_kg_s` the gas that was saved is not known, and the page gives the cost without it.
+- A stop without an alarm before may be planned, so it is not counted. Finding a trip needs the reading that causes it: `bearing2_vibration_mm_s` for the gas turbine, `condenser_mbar` for the steam turbine.
+- "Planned stop" is a comparison: the same turbines off for the number of hours you enter.
+- The prices are examples, not market prices. Put in your own, they are kept in the browser. One price counts for the whole time. The gas price is per MWh of heat, with 49 MJ in a kg of gas.
+- Repairs, damage, wear from the start and penalties are not in it.
+
 ## The example
 
 `example-day.csv` is made up by `node data/make-example.js`. It is not from a real plant.

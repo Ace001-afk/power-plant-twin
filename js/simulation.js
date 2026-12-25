@@ -5,6 +5,7 @@ const C={amber:'#f2a93b',teal:'#41d9b5',blue:'#4fa8ea',red:'#ff5a52',steam:'#e9e
 /* ---------- simulation: step() makes the readings, or a recording does (js/playback.js) ----------
    Gas turbine: mw, rpm, vib, temp, oil. Steam side: q (heat into steam, MW), st (MW), srpm, cw (cooling flow %), vac (condenser, mbar).
    Only with a recording: fuel (kg/s), hot (bearing 2 temperature alarm), gap (nothing recorded now), no (fields without a reading now).
+   base: output of both turbines and heat in the gas in MW, before the fault of the simulation (js/cost.js).
    early: early warnings by field, {limit, a, b}: the limit is expected in a to b seconds (js/forecast.js) */
 let rec=null,recT=0; // the recording that is played back (null while the page simulates) and the time shown
 const LIMIT={vib:[9.3,14.7],vac:[120,200],temp:[107]}; // alarm, trip
@@ -16,7 +17,7 @@ const fire=()=>on()?lerp(1180,1400,clamp((S.mw/288-.4)/.6,0,1)):lerp(30,300,S.rp
 const exh=()=>on()?600:lerp(30,240,S.rpm/3000);
 const comp=()=>lerp(20,410,(S.rpm/3000)**2);
 const total=()=>S.mw+S.st,steam=()=>S.q/3.3,rejected=()=>Math.max(0,S.q-S.st);
-S.q=heat()*(1-eff()-.115);S.st=S.q*.39;
+S.q=heat()*(1-eff()-.115);S.st=S.q*.39;S.base={mw:S.mw,st:S.st,gas:heat()};
 function step(dt){
  const T=S.t+=dt,n=Math.sin(T*2.3)*.12+Math.sin(T*5.1)*.07;
  S.mwh+=total()*dt/3600;
@@ -38,4 +39,5 @@ function step(dt){
   if(S.vac>LIMIT.vac[0]&&!S.alarm2){S.alarm2=true;log('Condenser pressure above 120 mbar','a')}
   if(S.vac>LIMIT.vac[1]){S.sm='trip';log('Steam turbine tripped at 200 mbar','r');log('Standby pump started, steam bypasses the turbine','a');ui()}}
  else{S.cw+=(100-S.cw)*dt*.3;S.vac+=(45+n*2-S.vac)*dt*.35}
+ if(S.mode=='run'&&S.sm=='run')S.base={mw:S.mw,st:S.st,gas:heat()};
  followSimulation()}

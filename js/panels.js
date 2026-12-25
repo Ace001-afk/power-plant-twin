@@ -45,17 +45,17 @@ $('pins').innerHTML=Object.entries(PARTS).filter(([,p])=>p.p).map(([k,p])=>`<but
 const pins=[...document.querySelectorAll('.pin')];
 /* what the message over the 3D view says: colour, title, text, the fault button that its button presses, or the area that its button shows */
 function notice(){
- const trip=k=>S.early[k]?.limit==LIMIT[k][1]&&S.early[k],e=soonest();
+ const so=()=>{const f=faults().at(-1);return f?` Cost so far ${cash(cost(lossAt(f,recT),prices()))}.`:''},trip=k=>S.early[k]?.limit==LIMIT[k][1]&&S.early[k],e=soonest();
  if(rec){const [a,b]=LIMIT.vib,[c,d]=LIMIT.vac,high=(k,n,v,t)=>S.no.has(k)?[C.red,n+' alarm',`The sensor is silent. Its last reading was ${v}.`]:[C.red,n+' '+v,trip(k)?`Above the alarm limit of ${LIMIT[k][0]}. Trip limit ${LIMIT[k][1]} expected ${span(trip(k))}.`:t,'',WATCH[k][4]];
   if(S.gap)return[C.amber,'No readings at this time','The recording has a gap here. The 3D view keeps the last state.'];
-  if(S.mode=='trip')return[C.red,'Gas turbine tripped',`Bearing 2 vibration had passed the trip limit of ${b} mm/s.`];
-  if(S.sm=='trip')return[C.red,'Steam turbine tripped',`Condenser pressure had passed the trip limit of ${d} mbar.`];
+  if(S.mode=='trip')return[C.red,'Gas turbine tripped',`Bearing 2 vibration had passed the trip limit of ${b} mm/s.${so()}`,'cost'];
+  if(S.sm=='trip')return[C.red,'Steam turbine tripped',`Condenser pressure had passed the trip limit of ${d} mbar.${so()}`,'cost'];
   if(S.mode=='fault')return high('vib','Bearing 2 vibration',S.vib.toFixed(1)+' mm/s',`Alarm at ${a}, trip at ${b}.`);
   if(S.hot)return high('temp','Bearing 2 temperature',fmt(S.temp)+' °C',`Alarm at ${LIMIT.temp[0]}.`);
   if(S.sm=='fault')return high('vac','Condenser pressure',fmt(S.vac)+' mbar',`Alarm at ${c}, trip at ${d}.`);
   if(e){const [n,u,p,,area]=WATCH[e[0]];return[C.amber,warnText(e[0]).replace(' is rising',''),`${S[e[0]].toFixed(p)} ${u} and rising. Alarm limit ${e[1].limit} expected ${span(e[1])}.`,'',area]}}
- if(S.mode=='trip')return[C.red,'Gas turbine tripped','Fuel is shut off. Steam falls and the steam turbine stops.','fault'];
- if(S.sm=='trip')return[C.red,'Steam turbine tripped','Steam now bypasses it. The gas turbine keeps running.','fault2'];
+ if(S.mode=='trip')return[C.red,'Gas turbine tripped',`Fuel is shut off and steam falls. Each hour costs ${cash(cost(lossFor(S.base,'gt',1),prices()))}.`,'fault'];
+ if(S.sm=='trip')return[C.red,'Steam turbine tripped',`Steam now bypasses it. Each hour costs ${cash(cost(lossFor(S.base,'st',1),prices()))}.`,'fault2'];
  if(S.mode=='fault')return[S.alarm?C.red:C.amber,`Bearing 2 vibration ${S.vib.toFixed(1)} mm/s`,S.alarm?`Above the alarm limit. The gas turbine trips at 14.7${trip('vib')?', expected '+span(trip('vib')):''}.`:'Oil flow is falling. '+(S.early.vib?`Alarm limit 9.3 expected ${span(S.early.vib)}.`:'Alarm at 9.3, trip at 14.7.'),'fault'];
  if(S.sm=='fault')return[S.alarm2?C.red:C.amber,`Condenser pressure ${fmt(S.vac)} mbar`,S.alarm2?`Above the alarm limit. The steam turbine trips at 200${trip('vac')?', expected '+span(trip('vac')):''}.`:'Cooling flow is falling. '+(S.early.vac?`Alarm limit 120 expected ${span(S.early.vac)}.`:'Alarm at 120, trip at 200.'),'fault2'];
  if(S.mode=='start')return[C.blue,'Gas turbine starting',`${fmt(S.rpm)} of 3,000 rpm`];
@@ -68,7 +68,7 @@ function ui(){
  const b1=S.mode=='fault'||S.mode=='trip',b2=S.sm=='fault'||S.sm=='trip';
  const warned=soonest()?.[0];
  pins.forEach(b=>{const k=b.dataset.k,p=PARTS[k];b.hidden=a=='gt'?p.u!='gt':!!p.u;b.classList.toggle('on',k==sel);b.classList.toggle('bad',b1&&(k=='brg'||k=='gt')||b2&&(k=='st'||k=='cool'&&S.sm=='fault'));b.classList.toggle('warn',!!warned&&(k==WATCH[warned][4]||k=='gt'&&WATCH[warned][5]=='gt'));b.w=b.lastChild.offsetWidth});
- $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);label('open',opT?'Close turbines':'Open turbines');
+ $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('cost').setAttribute('aria-pressed',costOn);label('cost',costOn?'Hide the cost':'Cost of a fault');$('money').hidden=!costOn;$('part').hidden=costOn;label('open',opT?'Close turbines':'Open turbines');
  $('tour').setAttribute('aria-pressed',tour>=0);label('tour',tour>=0?'Stop tour':'Follow the energy');
  $('cap').hidden=tour<0;if(tour>=0){const [n,t,d]=$('cap').children;n.textContent=`${tour+1} of ${TOUR.length}`;t.textContent=PARTS[sel].n;d.textContent=PARTS[sel].d}
  label('fault',{run:'Bearing fault',fault:'Stop bearing fault',trip:'Restart gas turbine',start:'Gas turbine starting…'}[S.mode]);$('fault').disabled=S.mode=='start';
@@ -100,8 +100,47 @@ function build(){built=sel;const p=PARTS[sel];
 const states=()=>{const no='#77828e',A={all:[mw(total()),S.mode=='run'&&S.sm=='run'&&!soonest()?C.teal:S.mode=='trip'||S.sm=='trip'?C.red:C.amber],gas:[fuel().toFixed(1)+' kg/s',on()?C.teal:no],gt:[mw(S.mw),S.mode=='run'&&!S.early.vib&&!S.early.temp?C.teal:S.mode=='trip'?C.red:S.mode=='off'?no:C.amber],hrsg:[fmt(steam())+' kg/s',S.q>45?C.teal:C.amber],st:[mw(S.st),S.sm=='trip'?C.red:S.sm=='run'&&S.st>1&&!S.early.vac?C.teal:S.sm=='off'?no:C.amber],cool:[fmt(S.cw)+'% flow',S.cw>90?C.teal:C.amber],yard:[mw(total()*.98),total()>1?C.teal:C.amber],water:[fmt(rejected()/2.45*1.25)+' kg/s',C.teal],ctl:[`${+on()+(S.st>1)} of 2 units`,C.teal]};
  if(S.no.size)for(const [k,f] of Object.entries({all:'mw st',gas:'fuel',gt:'mw',hrsg:'q',st:'st',cool:'cw',yard:'mw st',water:'q st',ctl:'mw st'}))if(rd(f,'')) A[k]=['No data',no];
  return A};
+/* cost of a fault: shown in place of the area. A recording is measured, the simulation is worked out for a number of hours.
+   costs: currency, own prices by currency, hours off after a trip, hours of a planned stop. Kept in the browser */
+let costOn=false,costUnit='gt',peekC=-1;
+const costs={cur:'₹',own:{},off:6,stop:2};try{const q=JSON.parse(localStorage.getItem('costs')||'{}'),num=v=>typeof v=='number'&&v>=0&&v<=1e7;if(q.cur in MONEY)costs.cur=q.cur;for(const k of ['off','stop'])if(num(q[k]))costs[k]=q[k];for(const k in MONEY)if(q.own?.[k]?.length==2&&q.own[k].every(num))costs.own[k]=q.own[k]}catch{}
+const prices=()=>costs.own[costs.cur]||MONEY[costs.cur].slice(1),cash=v=>money(v,costs.cur);
+$('cur').innerHTML=Object.keys(MONEY).map(k=>`<option>${k}</option>`).join('');
+const fields=()=>{$('cur').value=costs.cur;[$('pp').value,$('pg').value]=prices();$('off').value=costs.off;$('stop').value=costs.stop};fields();
+$('money').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.target.value);if(k=='cur'){costs.cur=e.target.value;fields()}else{if(!(v>=0&&v<=+e.target.max))return;if(k=='pp')costs.own[costs.cur]=[v,prices()[1]];else if(k=='pg')costs.own[costs.cur]=[prices()[0],v];else costs[k]=v}
+ try{localStorage.setItem('costs',JSON.stringify(costs))}catch{}panels()});
+$('money').addEventListener('change',fields); // an empty or wrong field shows the last good number again
+$('which').onclick=e=>{const u=e.target.dataset.u;if(u){costUnit=u;panels()}};
+/* faults of the recording up to the time shown, the last one is the one that counts now */
+const faults=()=>rec?rec.faults.filter(f=>f.t[0]<=recT):[];
+function costPanel(){
+ const q=s=>$('money').querySelector(s),f=faults().at(-1),shown=!rec||!!f,p=prices(),at=x=>(day(x)!=day(recT)?day(x)+', ':'')+clock(x).slice(0,5),name=u=>u=='gt'?'Gas turbine':'Steam turbine';
+ const unit=!rec?costUnit:f&&f.trip<=recT?f.unit:'',base=rec?f?.base:S.base,loss=!shown?null:rec?lossAt(f,recT):lossFor(base,unit,costs.off),gas=shown&&loss.gas===loss.gas;
+ setText($('what'),!rec?`${name(unit)} trip at ${mw(base.mw+base.st)}. ${unit=='gt'?'Without it there is no steam, so both turbines stop.':'The gas turbine keeps burning gas, but its steam is not used.'}`:!f?rec.faults.length?'No fault so far. The cost is counted from the first alarm.':'No alarm in this recording, so nothing is counted. A stop without an alarm may be planned.'
+  :`${unit?name(unit)+' trip':WATCH[f.sensor][0]+' alarm'+(loss.over?', no trip':'')}. Counted from ${f.alarm?'the alarm at ':''}${at(f.t[0])}${loss.over?unit?` until ${at(f.t.at(-1))}, when the plant was back`:` to ${at(f.t.at(-1))}`:recT>=rec.t1?'. The recording ends before the plant is back':', still counting'}.`);
+ $('which').hidden=$('offl').hidden=!!rec;for(const b of $('which').children)b.setAttribute('aria-pressed',b.dataset.u==unit);
+ $('lost').hidden=!rec||!f;for(const e of $('money').querySelectorAll(':scope>.row:not(#offl),:scope>.trk'))e.hidden=!shown;$('plan').hidden=!shown||!unit;
+ const never=base&&(base.mw+base.st)*p[0]<(base.gas||0)*p[1];
+ setText($('terms'),`Estimate at ${costs.own[costs.cur]?'your':'example'} prices. Repairs cost extra.${never?' At these prices the gas costs more than the power brings in.':''}${f?.holes?' Times without readings are not counted.':''}`);
+ if(!shown)return;
+ const sum=cost(loss,p),[a,b]=$('money').querySelectorAll(':scope>.row:not(#offl)'),made=Math.max(0,loss.mwh);setText(a.firstChild,`Sales lost, ${fmt(made,made<10?1:0)} MWh`);setText(a.lastChild,cash(made*p[0]));setText(b.lastChild,gas?cash(-loss.gas*p[1]):'No data');
+ const s=q('.sum');setText(s.firstChild,gas?rec&&!loss.over?'Cost so far':'Cost':'Cost without the gas');setText(s.lastChild,cash(sum));
+ const other=unit?lossFor(base,unit,costs.stop):null,plan=other?cost(gas?other:{mwh:other.mwh},p):0,top=Math.max(sum,plan,1),w=v=>clamp(v/top*100,0,100)+'%';q(':scope>.trk i').style.width=w(sum);
+ if(unit){setText(q('#plan .sum b'),cash(plan));q('#plan .trk i').style.width=w(plan);const d=sum-plan,m=f&&f.warned?Math.round((f.trip-f.warned)/60):0;
+  setText(q('.est'),(d>0?`The planned stop costs ${cash(d)} less.`:rec&&!loss.over?'The trip has not cost more than this yet.':'The planned stop saves nothing here.')+(m?` The early warning came ${m<120?m+' min':(m/60).toFixed(1)+' h'} before the trip.`:''))}
+ if(rec)lostChart(f,loss)}
+/* output during the fault against the level before. The red part was not made */
+function lostChart(f,loss){
+ const e=loss.over?f.t.at(-1):recT,len=Math.max(1800,e-f.t[0]),a=Math.max(rec.t0,f.t[0]-len*.1),b=Math.max(a+1,Math.min(recT,e+len*.1)),level=f.base.mw+f.base.st,x=t=>((t-a)/(b-a)*270).toFixed(1),y=v=>(70-clamp(v/level/1.35,0,1)*70).toFixed(1),out=t=>{const p=valueAt(rec.ch.mw,t),q=valueAt(rec.ch.st,t);return p.ok&&q.ok?p.v+q.v:NaN};
+ const ts=[...Array.from({length:121},(_,i)=>lerp(a,b,i/120)),f.t[0],e].filter(t=>t<=b).sort((p,q)=>p-q),pts=ts.map(t=>[t,out(t)]),box=$('lost').firstElementChild,q=s=>box.querySelector(s);let d='',g='',run=[];
+ const close=()=>{if(run.length>1)g+=`M${x(run[0][0])} ${y(level)}L${run.map(([t,v])=>x(t)+' '+y(Math.min(v,level))).join('L')}L${x(run.at(-1)[0])} ${y(level)}Z`;run=[]};
+ pts.forEach(([t,v],i)=>{if(v!==v){close();return}d+=(i&&pts[i-1][1]===pts[i-1][1]?'L':'M')+x(t)+' '+y(v);if(t>=f.t[0]&&t<=e)run.push([t,v])});close();
+ q('.curve').setAttribute('d',d);q('.gone').setAttribute('d',g);q('.lt').setAttribute('d',`M0 ${y(level)}H270`);setText(q('small'),`Before the fault ${mw(level)}`);q('small').style.top=y(level)/.7+'%';
+ const on=peekC>=0,t=lerp(a,b,peekC),v=on?out(t):0,[l,r]=$('lost').lastElementChild.children;q('.peek').setAttribute('d',on?`M${x(t)} 0V70`:'');setText(l,on?`${clock(t).slice(0,5)}: ${v===v?mw(v):'No data'}`:clock(a).slice(0,5));setText(r,on?'':clock(b).slice(0,5))}
+{const box=$('lost').firstElementChild,at=e=>{const r=box.getBoundingClientRect();peekC=clamp((e.clientX-r.left)/r.width,0,1);panels()};box.addEventListener('pointermove',at);box.addEventListener('pointerdown',at);for(const n of ['pointerleave','pointercancel'])box.addEventListener(n,()=>{peekC=-1;panels()})}
+function showCost(v){costOn=v;if(v&&tour>=0)tour=-1;ui();if(v&&matchMedia('(max-width:1079px)').matches)$('money').scrollIntoView({behavior:calm?'auto':'smooth'})}
 function panels(){
- if(built!=sel)build();
+ if(built!=sel)build();if(costOn)costPanel();
  const p=PARTS[sel],h=heat(),part=$('part');p.r().forEach((r,i)=>setText(part.querySelectorAll('.row b')[i],r[1]));
  if(sel=='all'){const none=!!rd('mw st fuel',''),g=h?S.mw/h*100:0,s=h?Math.min(S.st/h*100,98.5-10-g):0,k=h?10:0,l=h?1.5:0,v=none?[0,0,0,0,0]:[g,s,h?100-g-s-k-l:0,k,l];
   part.querySelectorAll('.stack i').forEach((e,i)=>e.style.width=`calc(${v[i].toFixed(1)}% - 2px)`);part.querySelectorAll('.key b').forEach((e,i)=>setText(e,none?'No data':v[i].toFixed(1)+'%'))}
@@ -116,7 +155,7 @@ function panels(){
   const w=S.early[g[6]],[,,,m,marks]=lims[i];setText(m,w?span(w,'–'):'');marks.forEach((q,n)=>q.classList.toggle('next',!!w&&w.limit==g[5][n][1]))});
  const A=states();
  for(const e of $('tabs').children){const [v,k]=A[e.dataset.k];setText(e.lastChild,v);e.firstChild.style.setProperty('--k',k)}
- const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!n[3]&&!k;q.dataset.f=n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():$(n[3]).textContent)}
+ const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn);q.dataset.f=n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':$(n[3]).textContent)}
  safeTop=n?al.offsetTop+al.offsetHeight+4:46;
  $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');
  $('odo').innerHTML=[...S.mwh.toFixed(1).padStart(6,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');

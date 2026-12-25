@@ -47,11 +47,21 @@
 <button id="xray" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 3.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg><span>X-ray</span></button>
 <button id="open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9a8 6 0 0 1 16 0zM4 16a8 5 0 0 0 16 0zM4 12.5h16"/></svg><span>Open turbines</span></button>
 <button id="tour" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><path d="M7.4 18H15a3.5 3.5 0 0 0 0-7H9a3 3 0 0 1 0-6h9M15 2l3.4 3L15 8"/></svg><span>Follow the energy</span></button>
+<button id="cost" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Cost of a fault</span></button>
 <label for="load" id="loadl"><span>Load</span><input id="load" type="range" min="40" max="100" value="92"><b id="loadv">92%</b></label>
 </div>
 </div>
 <div class="side" id="R">
 <section class="p" id="part" aria-live="off"></section>
+<section class="p" id="money" hidden><h2>Cost of a fault</h2><p id="what"></p>
+<div class="two" id="which"><button data-u="gt">Gas turbine trip</button><button data-u="st">Steam turbine trip</button></div>
+<div id="lost"><div class="fore"><svg viewBox="0 0 270 70" preserveAspectRatio="none" role="img" aria-label="Plant output during the fault, with the power that was not made"><path class="gone"/><path class="lt"/><path class="curve"/><path class="peek"/></svg><small></small></div><div class="axis"><small></small><small></small></div></div>
+<label class="row" id="offl"><span>Off after a trip</span><b><input id="off" type="number" min="0" max="8760" step="any" inputmode="decimal"> h</b></label>
+<div class="row"><span></span><b></b></div><div class="row"><span>Gas not burned</span><b></b></div>
+<div class="row sum"><span></span><b></b></div><div class="trk"><i style="--k:var(--red)"></i></div>
+<div id="plan"><div class="row sum"><label>Planned stop <input id="stop" type="number" min="0" max="8760" step="any" inputmode="decimal"> h</label><b></b></div><div class="trk"><i style="--k:var(--teal)"></i></div><p class="est"></p></div>
+<div id="prices"><label><small>Currency</small><select id="cur"></select></label><label><small>Power, per MWh</small><input id="pp" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label><label><small>Gas, per MWh</small><input id="pg" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label></div>
+<p><small id="terms"></small></p></section>
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
 <div id="try"><p><small>Try a fault and watch what trips</small></p>
 <div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button></div></div></section>
@@ -63,6 +73,7 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.159.0/build/three.min.js"></script>
 <script src="js/simulation.js"></script>
 <script src="js/forecast.js"></script>
+<script src="js/cost.js"></script>
 <script src="js/recording.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/models.js"></script>
