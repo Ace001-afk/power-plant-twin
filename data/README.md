@@ -30,6 +30,7 @@ A CSV file with the column names in the first line and one line per time. `examp
 
 - Between two lines the readings change evenly. A sensor that sends nothing for more than 5 minutes and 10 times its usual interval shows "No data".
 - A sensor that is not in the file shows "No data" too. In the 3D view that part looks as in normal operation.
+- Gas pressure, boiler water level and transformer temperature have no column yet and show "No data".
 - Efficiency, CO₂ and the energy split need `fuel_kg_s`. Gas temperatures, air and water flows are always estimates.
 - Alarms and trips are found with the limits in `LIMIT` (`js/simulation.js`). A stop counts as a trip only when the trip limit was passed before, otherwise the page says "stopped".
 

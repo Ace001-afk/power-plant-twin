@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Power plant twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and run faults that trip a unit. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, train on hidden faults and see what maintenance is due. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -23,9 +23,9 @@
 </div>
 <div class="side" id="L">
 <section class="p" id="output">
-<div class="row"><h2>Plant output</h2><small>rated 432 MW</small></div>
+<div class="row"><h2>Plant output</h2><small id="most">rated 432 MW</small></div>
 <div class="big"><span id="mw">402</span><small>MW</small></div>
-<div class="plot"><svg id="trend" viewBox="0 0 270 84" preserveAspectRatio="none" role="img" aria-label="Output over time, gas turbine and steam turbine stacked"><g></g><path/><path/><path/><path/><line y1="0" y2="84" hidden/></svg><small style="top:11.5%">400</small><small style="top:56%">200</small></div>
+<div class="plot"><svg id="trend" viewBox="0 0 270 84" preserveAspectRatio="none" role="img" aria-label="Output over time, gas turbine and steam turbine stacked"><g></g><path/><path/><path/><path/><line y1="0" y2="84" hidden/></svg><small style="top:20.5%">400</small><small style="top:60.5%">200</small></div>
 <div class="axis"><small id="ago">1 minute ago</small><small id="now">now</small></div>
 <div id="split"></div>
 <div class="row" id="today"><span id="energy">Energy today, MWh</span><div id="odo"></div></div>
@@ -49,7 +49,10 @@
 <button id="open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9a8 6 0 0 1 16 0zM4 16a8 5 0 0 0 16 0zM4 12.5h16"/></svg><span>Open turbines</span></button>
 <button id="tour" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><path d="M7.4 18H15a3.5 3.5 0 0 0 0-7H9a3 3 0 0 1 0-6h9M15 2l3.4 3L15 8"/></svg><span>Follow the energy</span></button>
 <button id="cost" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Cost of a fault</span></button>
+<button id="service" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg><span>Maintenance</span></button>
+<button id="train" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Training</span></button>
 <label for="load" id="loadl"><span>Load</span><input id="load" type="range" min="40" max="100" value="92"><b id="loadv">92%</b></label>
+<label for="air" id="airl"><span>Air</span><input id="air" type="range" min="0" max="45" value="15" aria-label="Air temperature"><b id="airv">15 °C</b></label>
 </div>
 </div>
 <div class="side" id="R">
@@ -76,6 +79,8 @@
 <script src="js/forecast.js"></script>
 <script src="js/cost.js"></script>
 <script src="js/recording.js"></script>
+<script src="js/service.js"></script>
+<script src="js/training.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/models.js"></script>
 <script src="js/scene.js"></script>

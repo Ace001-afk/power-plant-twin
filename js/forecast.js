@@ -51,13 +51,13 @@ function followRecording(c,k,state,say){
  return{t,v,on,from,limits,gap:c.gap}}
 /* the warning at time x: {limit, a, b} or nothing. Worked out from the readings before x alone */
 function ahead(e,x){const i=find(e.t,x);if(!e.on[i]||e.t[i]>x)return;const last=[];for(let j=Math.max(0,i-6);j<=i;j++)last.push(dated(e.t,e.v,j,e.from[j],e.limits));return soon(last,e.v[i],x,e.limits)}
-/* the simulation runs a fault in 12 seconds, so it is followed over seconds: trail holds the readings of the last 10 */
+/* the simulation runs a fault in 12 seconds, so it is followed over seconds: trail holds the readings of the last 10. In the training there is no early warning */
 const trail={t:[],v:{},last:{},on:{}};
 const clearTrail=()=>{trail.t=[];for(const k in WATCH){trail.v[k]=[];trail.last[k]=[];trail.on[k]=false}};clearTrail();
 function followSimulation(){
  const {t,v,last,on}=trail,n=t.length;if(n&&S.t-t[n-1]<.1)return;t.push(S.t);S.early={};
  for(const k in WATCH){v[k].push(S[k]);if(t.length>100)v[k].shift()}if(t.length>100)t.shift();
- for(const k in WATCH){const m=S[WATCH[k][3]];if(!runs(m)){last[k]=[];on[k]=false;v[k].fill(S[k]);continue} // after a restart nothing older counts
+ for(const k in WATCH){const m=S[WATCH[k][3]];if(!runs(m)||S.drill){last[k]=[];on[k]=false;v[k].fill(S[k]);continue} // after a restart nothing older counts
   last[k].push(dated(t,v[k],t.length-1,-Infinity,LIMIT[k],[2,4]));if(last[k].length>7)last[k].shift();const now=enough(on[k],last[k]);
   if(now&&!on[k]&&S[k]<LIMIT[k][0])log(warnText(k),'w');on[k]=now;if(now)S.early[k]=soon(last[k],S[k],S.t,LIMIT[k])}}
 /* the warning that comes first of those still below the alarm limit: [field, forecast] */

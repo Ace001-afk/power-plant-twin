@@ -9,8 +9,9 @@ function setTime(x){
  for(const [k] of Object.values(COLUMNS)){const c=rec.ch[k];if(!c){S.no.add(k);continue}const q=valueAt(c,recT);r[k]=q.v;if(!q.ok)S.no.add(k)}
  const i=find(rec.t,recT);
  S.mw=r.mw;S.st=r.st;S.rpm=r.rpm??(on()?3000:0);S.srpm=r.srpm??(S.st>1?3000:0);S.vib=r.vib??2.1*S.rpm/3000;S.temp=r.temp??78;S.oil=r.oil??100;S.cw=r.cw??100;S.vac=r.vac??45;S.load=r.load??rated();
- S.fuel=r.fuel??null;S.q=r.q??heat()*(1-eff()-.115);
- S.mode=rec.gt[i];S.sm=rec.st[i];S.hot=rec.hot[i];S.alarm=S.mode=='fault';S.alarm2=S.sm=='fault';S.gap=S.no.has('mw')&&S.no.has('st');
+ S.fuel=r.fuel??null;S.air=15;for(const k of ['bar','level','trafo'])S.no.add(k); // no columns for these
+ S.q=r.q??heat()*(1-eff()-.115);
+ S.mode=rec.gt[i];S.sm=rec.st[i];S.hot=rec.hot[i];S.alarm=S.mode=='fault';S.alarm2=S.sm=='fault';S.gap=S.no.has('mw')&&S.no.has('st');const tripped=u=>rec.faults.some(f=>f.unit==u&&f.trip<=recT);S.brgDue=tripped('gt');S.pumpDue=tripped('st');
  S.early={};for(const k in rec.early)if(!S.no.has(k))S.early[k]=ahead(rec.early[k],recT);
  S.f=12*Math.sqrt(clamp((S.vib-2.1)/13,0,1)); // makes the bearing glow as strongly as the vibration asks for
  {const j=Math.min(i+1,rec.t.length-1),d=rec.t[j]-rec.t[i];S.mwh=lerp(rec.mwh[i],rec.mwh[j],d?(recT-rec.t[i])/d:0)}
@@ -28,14 +29,14 @@ function setPlaying(v){playing=v;$('run').setAttribute('aria-label',v?'Pause':'P
 function replay(dt){S.t+=dt;if(!playing)return;setTime(recT+dt*speed);if(recT>=rec.t1){setPlaying(false);panels()}}
 
 /* ---------- choosing the source ---------- */
-const NORMAL={...S},about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
+const about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
 const template=()=>{const a=document.createElement('a');a.href='data/example-day.csv';a.download='example-day.csv';a.textContent='Get the example file';return a};
 const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
 /* what differs between a simulation and a recording on the page. r: the recording or null, made: it is the made-up example */
 function useSource(r,made){
- rec=r;look=-1;told=-1;shown='';S.no.clear();
+ endDrill();rec=r;look=-1;told=-1;shown='';S.no.clear();
  for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(r?made?'example':'file':'sim'));
- $('play').hidden=!r;$('loadl').hidden=$('try').hidden=!!r;
+ $('play').hidden=!r;
  setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
  setText($('foot'),(r?`${made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows and forecasts are estimates. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
  if(r){r.made=!!made;const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
@@ -44,7 +45,7 @@ function useSource(r,made){
   const time=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
   about(made?['Made up, not from a real plant. A cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.',[template(),' as a pattern.']]:[`${r.name}: ${time}`,...r.notes]);
   setPlaying(true);setTime(r.t0)}
- else{clearTrail();Object.assign(S,NORMAL,{no:S.no,early:{},t:S.t,load:$('load').value/100,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});hist.forEach(h=>{h[0]=S.mw;h[1]=S.st});playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
+ else{clearTrail();Object.assign(S,NORMAL,{no:S.no,early:{},t:S.t,load:$('load').value/100,air:+$('air').value,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});S.vac=vac0();flat();playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
  ui()}
 async function openText(get,name,made){
  try{const text=await get();useSource(readRecording(text,name),made)}
