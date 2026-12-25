@@ -46,7 +46,7 @@ function showStart(x=0,run=true){
  about([`Simulated: a start two days after the plant stopped. ${DONE/60} hours in about ${Math.round(STEPS.reduce((a,s)=>a+s.show,0)/60)} minutes. Times and values are examples.`]);
  setPlaying(run);bootTo(x);panels()}
 function bootStep(dt){S.t+=dt;if(!playing)return;bootTo(recT+dt*bootSpeed());if(bootDone()){setPlaying(false);panels()}}
-$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b){const s=STEPS[b.dataset.step];if(sel!=s.area)sel=STEPS[boot.n].area;bootTo(s.at*60);if(sel!=s.area)pick(s.area);panels()}};
+$('steps').onclick=e=>{const b=e.target.closest('[data-step]');if(b){const s=STEPS[b.dataset.step],ended=bootDone();if(sel!=s.area)sel=STEPS[boot.n].area;bootTo(s.at*60);if(sel!=s.area)pick(s.area);if(ended)setPlaying(true);panels()}}; // after the end a step plays from there, while paused it stays paused
 const template=()=>{const a=document.createElement('a');a.href='data/example-day.csv';a.download='example-day.csv';a.textContent='Get the example file';return a};
 const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
 /* what differs between a simulation and a recording on the page. r: the recording or null, made: it is the made-up example */
