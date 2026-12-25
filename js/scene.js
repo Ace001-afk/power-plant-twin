@@ -316,19 +316,19 @@ const paint=()=>{
  const wrap=(t,x,y,w,px,c)=>{g.font=`500 ${px}px ${font}`;let l='';for(const q of t.split(' ')){if(l&&g.measureText(l+' '+q).width>w){text(l,x,y,px,c);y+=px*1.2;l=q}else l=l?l+' '+q:q}text(l,x,y,px,c);return y+px*1.2};
  const trend=(x,y,w,h)=>{for(const v of [0,200,400]){g.fillStyle=line;g.fillRect(x,y+h-v/TOP*h,w,2)}
   for(const [f,c] of [[v=>v[0]+v[1],C.teal],[v=>v[0],C.amber]]){g.beginPath();hist.forEach((v,i)=>g.lineTo(x+i/60*w,y+h-f(v)/TOP*h));g.strokeStyle=c;g.lineWidth=5;g.lineJoin='round';g.stroke();g.lineTo(x+w,y+h);g.lineTo(x,y+h);g.globalAlpha=.16;g.fillStyle=c;g.fill();g.globalAlpha=1}};
- const bars=(x,y,w,gap,px)=>G.forEach((q,i)=>{const none=S.no.has(q[6]),v=none?0:q[3](),c=v>q[5][0][1]?C.red:C.teal,Y=y+i*gap;if(px){text(q[0],x,Y,px,soft);text(none?'No data':v.toFixed(q[4])+' '+q[1],x+w,Y,px,ink,'right',600)}const b=px?Y+12:Y;g.fillStyle=line;g.fillRect(x,b,w,14);g.fillStyle=c;g.fillRect(x,b,w*clamp(v/q[2],none?0:.01,1),14);for(const k of q[5]){g.fillStyle='#dfe6ec';g.fillRect(x+w*k[1]/q[2]-2,b-4,4,22)}});
+ const bars=(x,y,w,gap,px)=>G.forEach((q,i)=>{const none=S.no.has(q[6]),v=none?0:q[3](),c=tone(q,v),Y=y+i*gap;if(px){text(q[0],x,Y,px,soft);text(none?'No data':v.toFixed(q[4])+' '+q[1],x+w,Y,px,ink,'right',600)}const b=px?Y+12:Y;g.fillStyle=line;g.fillRect(x,b,w,14);g.fillStyle=c;g.fillRect(x,b,w*clamp(v/q[2],none?0:.01,1),14);for(const k of q[5]){g.fillStyle='#dfe6ec';g.fillRect(x+w*k[1]/q[2]-2,b-4,4,22)}});
  g.fillStyle='#080c10';g.fillRect(0,0,1536,512);
  // left: output of both units over the last minute
  card(10,10,452,332);text('Plant output',30,52,32,soft);text(clock().slice(0,5),442,52,32,soft,'right');const out=rd('mw st','')?'–':fmt(total());text(out,30,140,96,ink,'left',600);const w=g.measureText(out).width;text('MW',42+w,140,40,soft);trend(30,172,412,150);
  // middle: how the areas feed each other
  const B={gas:[490,30,'Gas supply'],gt:[690,30,'Gas turbine'],yard:[890,30,'Switchyard'],hrsg:[490,214,'Boiler'],st:[690,214,'Steam turbine'],cool:[890,214,'Cooling']},go2=(c,on,...q)=>{g.beginPath();for(const a of q)g.lineTo(...a);g.strokeStyle=on?c:line;g.lineWidth=7;g.stroke()};
- card(472,10,602,332);go2(C.amber,on(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',on(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
+ card(472,10,602,332);go2(C.amber,flame(),[650,85],[690,85]);go2(C.power,S.mw>1,[850,85],[890,85]);go2('#c98a5a',flame(),[770,140],[770,176],[570,176],[570,214]);go2(C.steam,S.boot?S.srpm>100:S.q>45,[650,269],[690,269]);go2(C.power,S.st>1,[850,240],[868,240],[868,176],[970,176],[970,140]);go2(C.blue,S.cw>5,[850,290],[890,290]);
  for(const k in B){const [x,y,t]=B[k],[v,c]=A[k];g.fillStyle='#202b35';g.fillRect(x,y,170,110);g.fillStyle=c;g.fillRect(x,y,170,8);text(t,x+85,y+46,25,soft,'center');text(v.replace(' flow',''),x+85,y+88,34,ink,'center',600)}
  // right: the message when something is wrong, otherwise the trip limits
- card(1084,10,442,332,n?n[0]:0);if(n){g.globalAlpha=.2;g.fillStyle=n[0];g.fillRect(1084,10,442,332);g.globalAlpha=1;const y=wrap(n[1],1110,66,396,44,ink);wrap(n[2],1110,y+14,396,32,soft)}else{text('Trip limits',1104,52,32,soft);bars(1104,104,402,84,27)}
+ card(1084,10,442,332,n?n[0]:0);if(n){g.globalAlpha=.2;g.fillStyle=n[0];g.fillRect(1084,10,442,332);g.globalAlpha=1;const y=wrap(n[1],1110,66,396,44,ink);wrap(n[2],1110,y+12,396,n[2].length>90?27:32,soft)}else{text('Trip limits',1104,52,32,soft);bars(1104,104,402,84,27)}
  // small pictures for the monitors
  const s=(i,t,k,f)=>{const x=i*256;g.fillStyle=A[k]?.[1]==C.red?'#3a1a1c':'#141c24';g.fillRect(x+3,361,250,143);text(t,x+14,390,24,soft);f(x)},big=v=>x=>{text(v[0],x+14,448,48,ink,'left',600);text(v[1],x+14,488,28,soft)};
- s(0,'Gas turbine','gt',big([rd('mw',fmt(S.mw)+' MW'),rd('rpm',fmt(S.rpm)+' rpm')]));s(1,'Output','all',x=>trend(x+14,402,228,92));s(2,'Limits','',x=>bars(x+14,410,228,32));s(3,'Steam turbine','st',big([rd('st',fmt(S.st)+' MW'),rd('srpm',fmt(S.srpm)+' rpm')]));s(4,'Boiler','hrsg',big([rd('q',fmt(steam())+' kg/s'),rd('q',mw(S.q))]));s(5,'To the grid','yard',big([rd('mw st',mw(total()*.98)),'400 kV']));
+ s(0,'Gas turbine','gt',big([rd('mw',fmt(S.mw)+' MW'),rd('rpm',fmt(S.rpm)+' rpm')]));s(1,'Output','all',x=>trend(x+14,402,228,92));s(2,'Limits','',x=>bars(x+14,410,228,32));s(3,'Steam turbine','st',big([rd('st',fmt(S.st)+' MW'),rd('srpm',fmt(S.srpm)+' rpm')]));s(4,'Boiler','hrsg',big([rd('q',fmt(steam())+' kg/s'),rd('q',mw(S.q))]));s(5,'To the grid','yard',big([rd('mw st',A.yard[0]),'400 kV']));
  picT.needsUpdate=true;strip.material.color.set(n?n[0]:C.teal)};
 let picAge=9;
 box(13,5,9,62,0,28,M.block);
@@ -474,8 +474,8 @@ go=dt=>{
  for(const g of ghosts){const a=g.keys.includes(area()),t=Math.min(a?g.on??.03:g.base,xr>.01?lerp(g.base,g.x??.05,xr):1);g.v=lerp(g.v,t,k);g.m.opacity=g.v;g.m.visible=g.v>.01;if(g.base==1){const d=g.v>.96;if(g.m.depthWrite!=d){g.m.depthWrite=d;g.m.needsUpdate=true}}}if(op!=lastOp){R.shadowMap.needsUpdate=true;lastOp=op}
  for(const c of [hrCut,ctCut,rmCut]){const see=c.w.v<.97;if(see!=c.open){c.open=see;for(const o of c.front)o.castShadow=!see;R.shadowMap.needsUpdate=true}for(const [o] of c.inside)o.visible=see}
  {const q=clamp(S.q/350,0,1);for(const m of tubeM)m.emissive?m.emissiveIntensity=q*.26:m.color.setScalar(.25+.75*q)}
- const sp=S.rpm/3000,lit=S.mw>1?.45+.55*share():0,see=Math.max(xr,op);
- rot.rotation.x+=dt*sp*(calm?.6:3.2);rot2.rotation.x+=dt*S.srpm/3000*(calm?.6:3.2);
+ const sp=S.rpm/3000,lit=on()?.45+.55*share():flame()?.4:0,see=Math.max(xr,op);
+ const slow=calm?.6:3.2,spin=n=>dt*Math.max(n/3000*slow,Math.min(n,4)*.08);rot.rotation.x+=spin(S.rpm);rot2.rotation.x+=spin(S.srpm); // a shaft that is only turned slowly is shown a little faster than its share
  const hr=clamp(rejected()/215,0,1.2),mist=clamp(1.3-.02*S.air,.4,1.3); // vapour shows less in warm air
  for(const [i,u] of plume.entries()){const inside=i>=vapour;if(inside&&!(u.p.visible=ctCut.open))continue;if(!calm)u.k=(u.k+dt*.045)%1;const a=u.k,H=u.o>.2?hr*(inside?1:mist):lit*mist,w=inside?.6:1.5;u.p.position.set(u.x-(inside?0:a*a*14)+Math.sin(u.w+a*5)*w,u.y0+a*u.h,u.z+Math.cos(u.w+a*4)*w);u.p.scale.setScalar(lerp(u.s0,u.s1,a));u.p.material.opacity=u.o*Math.min(1,a*7)*(1-a)*H}
  for(const b of beacon)b.material.opacity=calm?.7:Math.sin(S.t*2.6)>0?.9:.12;
@@ -485,10 +485,10 @@ go=dt=>{
  {const see=screens.visible=strip.visible=rmCut.open&&px(strip.position,0)>5;if(!see)picAge=9;else if((picAge+=dt)>.5){picAge=0;paint()}}
  ledM.forEach((m,i)=>m.emissiveIntensity=calm||Math.sin(S.t*(5+i*3))+Math.sin(S.t*(11-i*4))>-.4?1:.1);
  water.opacity=.8-.45*xr;if(!calm)for(const g of turn)g.rotation.y+=dt*.09;
- {const s=S.cw/100;if(!calm)rainM.map.offset.y+=dt*1.6;rainM.opacity=.12+.6*s}
+ {const s=S.cw/100;if(!calm)rainM.map.offset.y+=dt*1.6;rainM.opacity=s<.02?0:.12+.6*s}
  pm.opacity=see*.85;pts.visible=see>.02;
  if(pts.visible){for(let i=0;i<N;i++){const p=pt[i];p.x+=dt*sp*(p.x>4.6?3.4:1.7);p.a+=dt*sp*1.4;if(p.x>10)p.x=-.5;const q=lerp(hub(p.x),tip(p.x),p.r);pos[i*3]=p.x;pos[i*3+1]=Math.cos(p.a)*q;pos[i*3+2]=Math.sin(p.a)*q;
-  let j=0;while(j<3&&p.x>cx[j+1])j++;if(S.mw>1)tc.copy(cs[j]).lerp(cs[j+1],(p.x-cx[j])/(cx[j+1]-cx[j]));else tc.copy(cs[0]);tc.toArray(col,i*3)}
+  let j=0;while(j<3&&p.x>cx[j+1])j++;if(flame())tc.copy(cs[j]).lerp(cs[j+1],(p.x-cx[j])/(cx[j+1]-cx[j]));else tc.copy(cs[0]);tc.toArray(col,i*3)}
   pg.attributes.position.needsUpdate=pg.attributes.color.needsUpdate=true}
  const bad=S.mode=='fault'?clamp(S.f/10,.15,1):S.mode=='trip'?1:0,bl=calm?1:.7+.3*Math.sin(S.t*7);
  gBrg.material.opacity=bad*.75*bl;lamp.intensity=bad*40*bl;for(const m of faultM){m.emissive.set('#ff2a1c');m.emissiveIntensity=bad*1.3*bl}

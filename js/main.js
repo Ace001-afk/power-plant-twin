@@ -8,7 +8,8 @@ $('air').onchange=()=>log(`Air ${Math.round(S.air)} °C: up to ${fmt(most())} MW
 /* training: every reading of every part is noted while the plant is normal, the panels show it beside the reading */
 const train=()=>{startDrill();for(const k in PARTS)usual[k]=PARTS[k].r().map(r=>r[1]);built='';flat();$('log').replaceChildren();log('Training started','');costOn=serviceOn=false;pick('all')};
 $('train').onclick=()=>{if(S.drill)useSource(null);else{if(rec)useSource(null);train()}};
-const onward=()=>{if(drill.points.length==PACE.length)train();else{nextDrill();flat();ui()}};
+const onward=()=>{if(S.boot)useSource(null);else if(drill.points.length==PACE.length)train();else{nextDrill();flat();ui()}};
+$('boot').onclick=()=>{if(S.boot)useSource(null);else showStart()};
 $('tour').onclick=()=>{if(tour>=0){tour=-1;ui()}else{tour=0;tt=0;costOn=serviceOn=false;pick(TOUR[0],1)}};
 $('fault').onclick=()=>{costUnit='gt';if(S.mode=='run'){S.mode='fault';S.f=0;log('Bearing 2 oil flow falling','a');pick('brg')}
  else if(S.mode=='fault'){S.mode='run';S.alarm=false;log('Bearing fault cleared','g')}
@@ -23,7 +24,7 @@ const start=d=>{if(d?.load){S.load=d.load;$('load').value=d.load*100;xrT=d.xrT;o
  try{buildScene();$('wait').remove()}catch(err){console.error(err);$('wait').textContent='This browser could not start 3D graphics. The readings still work.';$('pins').hidden=true}
  view(sel);ui();addEventListener('resize',ui);document.fonts?.ready.then(ui);let seen=true;const ioStage=new IntersectionObserver(e=>seen=e[0].isIntersecting);ioStage.observe($('stage'));
  let last=performance.now(),pa=0;
- const loop=t=>{const dt=clamp((t-last)/1000,0,.06);last=t;if(rec)replay(dt);else step(dt);
+ const loop=t=>{const dt=clamp((t-last)/1000,0,.06);last=t;if(rec)replay(dt);else if(S.boot)bootStep(dt);else step(dt);
   if(tour>=0&&(tt+=dt)>7){tt=0;tour++;const k=TOUR[tour];if(tour==TOUR.length-1)tour=-1;pick(k,1)}
-  if(!rec&&(ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);openLink()};
+  if(!rec&&!S.boot&&(ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);openLink()};
 hotp?.ready?hotp.ready(start):start(hotp?.data??{});

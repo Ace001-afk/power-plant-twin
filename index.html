@@ -48,6 +48,7 @@
 <button id="xray" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" stroke-dasharray="3.4 3.2"/><circle cx="12" cy="12" r="3.2" fill="currentColor"/></svg><span>X-ray</span></button>
 <button id="open" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9a8 6 0 0 1 16 0zM4 16a8 5 0 0 0 16 0zM4 12.5h16"/></svg><span>Open turbines</span></button>
 <button id="tour" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.2"/><path d="M7.4 18H15a3.5 3.5 0 0 0 0-7H9a3 3 0 0 1 0-6h9M15 2l3.4 3L15 8"/></svg><span>Follow the energy</span></button>
+<button id="boot" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3v8.5M7 6.2a8 8 0 1 0 10 0"/></svg><span>Start the plant</span></button>
 <button id="cost" aria-pressed="false"><svg viewBox="0 0 24 24"><ellipse cx="12" cy="6.5" rx="7.5" ry="3"/><path d="M4.5 6.5v11c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3v-11M4.5 12c0 1.7 3.4 3 7.5 3s7.5-1.3 7.5-3"/></svg><span>Cost of a fault</span></button>
 <button id="service" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.8-3.8a6 6 0 0 1-7.9 7.9l-6.9 6.9a2.1 2.1 0 0 1-3-3l6.9-6.9a6 6 0 0 1 7.9-7.9z"/></svg><span>Maintenance</span></button>
 <button id="train" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6-6"/></svg><span>Training</span></button>
@@ -66,6 +67,7 @@
 <div id="plan"><div class="row sum"><label>Planned stop <input id="stop" type="number" min="0" max="8760" step="any" inputmode="decimal"> h</label><b></b></div><div class="trk"><i style="--k:var(--teal)"></i></div><p class="est"></p></div>
 <div id="prices"><label><small>Currency</small><select id="cur"></select></label><label><small>Power, per MWh</small><input id="pp" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label><label><small>Gas, per MWh</small><input id="pg" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label></div>
 <p><small id="terms"></small></p></section>
+<section class="p" id="steps" hidden><h2>Steps of the start</h2><ol></ol></section>
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
 <div id="try"><p><small>Try a fault and watch what trips</small></p>
 <div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button></div></div></section>
@@ -81,6 +83,7 @@
 <script src="js/recording.js"></script>
 <script src="js/service.js"></script>
 <script src="js/training.js"></script>
+<script src="js/startup.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/models.js"></script>
 <script src="js/scene.js"></script>

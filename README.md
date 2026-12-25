@@ -8,6 +8,10 @@ Then open http://localhost:5173. It needs internet access for Three.js and the f
 
 The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
 
+## Start the plant
+
+**Start the plant** shows a full start from standstill, two days after the plant stopped: cooling water, blowing out old gas, the flame, the gas turbine, the boiler and at last the steam turbine. Three hours pass in about two minutes. Pause at any time, move the slider, or choose a step in the list. The view follows the steps until you choose another area. The start ends at the load and air temperature that were set before. Times and values are round examples.
+
 ## Weather, maintenance and training
 
 - **Air** changes the outside temperature of the simulation. Hot air is thinner, so the gas turbine makes less power, and warmer cooling water leaves the condenser less reserve. The page says how much the plant can make at that temperature.
@@ -16,7 +20,7 @@ The readings are simulated. The page can also play back a recording: a made-up e
 
 ## Link to a view
 
-**Copy link** copies an address that opens the page as you see it: the moment in the example day, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
+**Copy link** copies an address that opens the page as you see it: the moment in the example day or in the start of the plant, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
 
     https://ace001-afk.github.io/power-plant-twin/#day=example&time=23:00&area=brg&cost=1
 
