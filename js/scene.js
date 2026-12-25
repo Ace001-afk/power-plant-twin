@@ -1,5 +1,5 @@
 /* ---------- 3D ---------- */
-let go=()=>{},view=()=>{},zoom=()=>{};
+let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{};
 function pick(k,keep){if(!keep)tour=-1;sel=k;view(k);ui()}
 const buildScene=()=>{
 const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
@@ -445,6 +445,9 @@ const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,
  fit=Math.max(1,(innerWidth<760?1.3:1.62)/usable);cam.updateProjectionMatrix()};
 const roStage=new ResizeObserver(size);roStage.observe(cv);size();
 zoom=f=>{auto=false;want.r=clamp(want.r*f,5,170)};
+/* camera for a link: gives x, z, distance, turn, tilt when it was moved away from the view of the area, or moves it there */
+camView=v=>{if(v){auto=false;const [x,z,r,th,ph]=v;want.t.x=clamp(x,-90,90);want.t.z=clamp(z,-80,45);want.r=clamp(r,5,170);want.th=th%6.2832;want.ph=clamp(ph,.35,1.48);return}
+ const [t,r,th,ph]=PARTS[sel].v;if(!auto&&(want.t.x!=t[0]||want.t.z!=t[2]||want.r!=r||want.th!=th||want.ph!=ph))return[want.t.x,want.t.z,want.r,want.th%6.2832,want.ph].map((x,i)=>+x.toFixed(i<3?1:3))};
 const ptr=new Map();let pd=0;
 const pan=(dx,dy)=>{const s=cur.r*fit*.0011,c=Math.cos(cur.th),n=Math.sin(cur.th);want.t.x=clamp(want.t.x-(dx*c+dy*n)*s,-90,90);want.t.z=clamp(want.t.z+(dx*n-dy*c)*s,-80,45)};
 cv.addEventListener('contextmenu',e=>e.preventDefault());let pc=null;

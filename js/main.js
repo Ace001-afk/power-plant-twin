@@ -19,5 +19,5 @@ const start=d=>{if(d?.load){S.load=d.load;$('load').value=d.load*100;xrT=d.xrT;o
  let last=performance.now(),pa=0;
  const loop=t=>{const dt=clamp((t-last)/1000,0,.06);last=t;if(rec)replay(dt);else step(dt);
   if(tour>=0&&(tt+=dt)>7){tt=0;tour++;const k=TOUR[tour];if(tour==TOUR.length-1)tour=-1;pick(k,1)}
-  if(!rec&&(ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop)};
+  if(!rec&&(ht+=dt)>1){ht=0;hist.push([S.mw,S.st]);hist.shift()}if((pa+=dt)>.2){pa=0;panels()}if(seen)go(dt);requestAnimationFrame(loop)};requestAnimationFrame(loop);openLink()};
 hotp?.ready?hotp.ready(start):start(hotp?.data??{});

@@ -44,7 +44,10 @@ h1{grid-row:1;font-size:18px;font-weight:600;line-height:34px;color:#fff;padding
 #cap b{margin-left:8px}#cap span{display:block;color:var(--soft)}
 #zoom{position:absolute;right:10px;bottom:10px;display:grid;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#15191ee0}
 #zoom button{width:44px;height:44px;padding:11px;border:0;border-radius:0;background:none;color:var(--soft)}#zoom button+button{border-top:1px solid var(--line)}
-#zoom svg,#acts svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#link{position:absolute;left:10px;bottom:10px;display:grid;justify-items:start;gap:8px;pointer-events:none}#cap:not([hidden])~#link{display:none}
+#link button{display:flex;align-items:center;gap:7px;height:44px;padding:0 12px;border:1px solid var(--line);background:#15191ee0;color:var(--soft);font-size:14px;pointer-events:auto}#link svg{width:18px;height:18px}
+#link span{max-width:260px;padding:7px 11px;border:1px solid var(--teal);border-radius:4px;background:#12201eee;font-size:14px;line-height:1.3}#link span:empty{display:none}
+#zoom svg,#link svg,#acts svg{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 
 /* plant areas: a strip on phones, a list on desktop */
 #app nav{order:1}@media(max-width:1079px){nav.p{padding:0;border:0;background:none}nav h2{display:none}}
@@ -132,7 +135,7 @@ h1{grid-row:1;font-size:18px;font-weight:600;line-height:34px;color:#fff;padding
 #log .a,#log .w{color:#ffd08a}#log .r{color:#ff9c96}#log .g{color:#8ff0d8}
 #events p{margin-top:8px;line-height:1.3}
 
-@media(hover:hover){#tabs button:hover,#sub button:hover,#acts button:hover,#zoom button:hover{border-color:#7b8794;color:#fff}}
+@media(hover:hover){#tabs button:hover,#sub button:hover,#acts button:hover,#zoom button:hover,#link button:hover{border-color:#7b8794;color:#fff}}
 @media(min-width:760px){.pin span,.pin::after{display:block}}
 @media(min-width:760px) and (max-width:1079px){
 #app{display:grid;grid-template-columns:1fr 1fr;align-items:start}header,#stage,nav,#ctl{grid-column:1/-1}
@@ -166,6 +169,7 @@ nav h2{margin-bottom:4px}nav.p{padding-bottom:6px}
 #acts label{flex:1;padding:0 8px}
 #money input,#money select{height:30px;font-size:15px}#which button{min-height:34px}
 #zoom{right:calc(var(--col) + 24px);bottom:auto;top:50%;translate:0 -50%;z-index:2}#zoom button{width:38px;height:38px;padding:9px}
+#link,#cap:not([hidden])~#link{left:auto;right:calc(var(--col) + 24px);bottom:auto;top:calc(50% + 66px);z-index:2;display:flex;align-items:start}#link{flex-direction:row}#link button{height:38px;order:2}
 #alarm button{max-width:none;white-space:nowrap}
 #alarm{left:50%;right:auto;translate:-50% 0;top:58px;width:min(520px,calc(100% - 2*var(--col) - 60px))}
 #cap{display:none!important}}

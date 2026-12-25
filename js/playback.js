@@ -38,7 +38,7 @@ function useSource(r,made){
  $('play').hidden=!r;$('loadl').hidden=$('try').hidden=!!r;
  setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
  setText($('foot'),(r?`${made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows and forecasts are estimates. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
- if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
+ if(r){r.made=!!made;const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
   const top=Math.max(450,...Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v})),pts=Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return`${i*2.5} ${(39-(valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v)/top*36).toFixed(1)}`}).join('L');
   $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+r.events.filter(e=>'war'.includes(e.k||'-')).map(e=>`<path d="M${((e.t-r.t0)/long*1000).toFixed(1)} 0V40" stroke="${e.k=='r'?C.red:C.amber}" stroke-width="2"${e.k=='w'?' stroke-dasharray="4 3"':''} vector-effect="non-scaling-stroke"/>`).join('');
   const time=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
@@ -51,9 +51,10 @@ async function openText(get,name,made){
  catch(e){if(!e.plain)console.error(e);about([e.plain?e.message:made?'The example file could not be loaded. Check the connection and try again.':'This file could not be read.',...made?[]:[[template(),' to see the columns.']]],true)}}
 /* Excel can save text as UTF-16, everything else is read as UTF-8 */
 const fileText=async f=>{if(f.size>1e8)fail('This file is larger than 100 MB. Export a shorter time.');const b=await f.arrayBuffer(),[x,y]=new Uint8Array(b);return new TextDecoder(x==255&&y==254?'utf-16le':x==254&&y==255?'utf-16be':'utf-8').decode(b)};
+const example=()=>openText(async()=>{const r=await fetch('data/example-day.csv');if(!r.ok)throw Error(r.status);return r.text()},'example-day.csv',true);
 document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
  if(k=='sim'){if(rec)useSource(null);else intro()}
- if(k=='example')openText(async()=>{const r=await fetch('data/example-day.csv');if(!r.ok)throw Error(r.status);return r.text()},'example-day.csv',true);
+ if(k=='example')example();
  if(k=='file')$('file').click()};
 $('file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openText(()=>fileText(f),f.name)};
 $('run').onclick=()=>{if(!playing&&recT>=rec.t1)setTime(rec.t0);setPlaying(!playing)};

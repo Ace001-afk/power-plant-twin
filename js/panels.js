@@ -103,12 +103,13 @@ const states=()=>{const no='#77828e',A={all:[mw(total()),S.mode=='run'&&S.sm=='r
 /* cost of a fault: shown in place of the area. A recording is measured, the simulation is worked out for a number of hours.
    costs: currency, own prices by currency, hours off after a trip, hours of a planned stop. Kept in the browser */
 let costOn=false,costUnit='gt',peekC=-1;
-const costs={cur:'₹',own:{},off:6,stop:2};try{const q=JSON.parse(localStorage.getItem('costs')||'{}'),num=v=>typeof v=='number'&&v>=0&&v<=1e7;if(q.cur in MONEY)costs.cur=q.cur;for(const k of ['off','stop'])if(num(q[k]))costs[k]=q[k];for(const k in MONEY)if(q.own?.[k]?.length==2&&q.own[k].every(num))costs.own[k]=q.own[k]}catch{}
+const costs={cur:'₹',own:{},...HOURS};try{const q=JSON.parse(localStorage.getItem('costs')||'{}'),num=v=>typeof v=='number'&&v>=0&&v<=1e7;if(q.cur in MONEY)costs.cur=q.cur;for(const k of ['off','stop'])if(num(q[k]))costs[k]=q[k];for(const k in MONEY)if(q.own?.[k]?.length==2&&q.own[k].every(num))costs.own[k]=q.own[k]}catch{}
+const kept=structuredClone(costs); // what is saved. The numbers of a link (js/link.js) are shown but not saved, costs.sent marks them
 const prices=()=>costs.own[costs.cur]||MONEY[costs.cur].slice(1),cash=v=>money(v,costs.cur);
 $('cur').innerHTML=Object.keys(MONEY).map(k=>`<option>${k}</option>`).join('');
 const fields=()=>{$('cur').value=costs.cur;[$('pp').value,$('pg').value]=prices();$('off').value=costs.off;$('stop').value=costs.stop};fields();
-$('money').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.target.value);if(k=='cur'){costs.cur=e.target.value;fields()}else{if(!(v>=0&&v<=+e.target.max))return;if(k=='pp')costs.own[costs.cur]=[v,prices()[1]];else if(k=='pg')costs.own[costs.cur]=[prices()[0],v];else costs[k]=v}
- try{localStorage.setItem('costs',JSON.stringify(costs))}catch{}panels()});
+$('money').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.target.value);if(k=='cur'){costs.cur=kept.cur=e.target.value;costs.sent=false;fields()}else{if(!(v>=0&&v<=+e.target.max))return;if(k=='pp'||k=='pg'){costs.own[costs.cur]=kept.own[costs.cur]=k=='pp'?[v,prices()[1]]:[prices()[0],v];costs.sent=false}else costs[k]=kept[k]=v}
+ try{localStorage.setItem('costs',JSON.stringify(kept))}catch{}panels()});
 $('money').addEventListener('change',fields); // an empty or wrong field shows the last good number again
 $('which').onclick=e=>{const u=e.target.dataset.u;if(u){costUnit=u;panels()}};
 /* faults of the recording up to the time shown, the last one is the one that counts now */
@@ -121,7 +122,7 @@ function costPanel(){
  $('which').hidden=$('offl').hidden=!!rec;for(const b of $('which').children)b.setAttribute('aria-pressed',b.dataset.u==unit);
  $('lost').hidden=!rec||!f;for(const e of $('money').querySelectorAll(':scope>.row:not(#offl),:scope>.trk'))e.hidden=!shown;$('plan').hidden=!shown||!unit;
  const never=base&&(base.mw+base.st)*p[0]<(base.gas||0)*p[1];
- setText($('terms'),`Estimate at ${costs.own[costs.cur]?'your':'example'} prices. Repairs cost extra.${never?' At these prices the gas costs more than the power brings in.':''}${f?.holes?' Times without readings are not counted.':''}`);
+ setText($('terms'),`Estimate at ${costs.sent?"the link's":costs.own[costs.cur]?'your':'example'} prices. Repairs cost extra.${never?' At these prices the gas costs more than the power brings in.':''}${f?.holes?' Times without readings are not counted.':''}`);
  if(!shown)return;
  const sum=cost(loss,p),[a,b]=$('money').querySelectorAll(':scope>.row:not(#offl)'),made=Math.max(0,loss.mwh);setText(a.firstChild,`Sales lost, ${fmt(made,made<10?1:0)} MWh`);setText(a.lastChild,cash(made*p[0]));setText(b.lastChild,gas?cash(-loss.gas*p[1]):'No data');
  const s=q('.sum');setText(s.firstChild,gas?rec&&!loss.over?'Cost so far':'Cost':'Cost without the gas');setText(s.lastChild,cash(sum));

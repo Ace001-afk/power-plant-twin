@@ -1,0 +1,34 @@
+/* ---------- link to a view: an address that opens the page as it is shown now ----------
+   Example: #day=example&time=18:30&area=brg&cost=1. Everything stands after the #, so a browser never sends it to a server.
+   day, time: moment in the example day, in full seconds. load, fault: simulation. area, xray, open, camera, cost, unit: what is shown.
+   prices, off, stop: numbers of the cost, only when they are not the examples. An opened file cannot be in a link */
+const CODES={INR:'₹',USD:'$',EUR:'€',GBP:'£'},FAULTS={bearing:'fault',pump:'fault2'};
+function viewLink(){
+ const q=[],add=(k,v)=>q.push(k+'='+v),own=costs.own[costs.cur],bad=m=>m=='fault'||m=='trip';
+ if(rec){const s=Math.floor(recT-rec.t0),two=v=>String(v).padStart(2,'0');if(!playing)setTime(rec.t0+s);add('day','example');add('time',two(Math.floor(s/3600))+':'+two(Math.floor(s/60)%60)+(s%60?':'+two(s%60):''))}
+ else{if($('load').value!=$('load').defaultValue)add('load',$('load').value);if(bad(S.mode))add('fault','bearing');else if(bad(S.sm))add('fault','pump')}
+ add('area',sel);if(xrT)add('xray',1);if(opT)add('open',1);if(costOn)add('cost',1);if(!rec&&costUnit=='st')add('unit','st');
+ if(own||costs.cur!='₹')add('prices',[Object.keys(CODES).find(k=>CODES[k]==costs.cur),...own||[]].join('_'));for(const k in HOURS)if(costs[k]!=HOURS[k])add(k,costs[k]);
+ const c=camView();if(c)add('camera',c.join('_'));
+ return location.href.replace(/[?#].*/,'')+'#'+q.join('&')}
+
+/* opens what the address asks for. A value that makes no sense is left out */
+let opened=0;
+async function openLink(){
+ const q=new Map(location.hash.slice(1).split('&').map(p=>p.split('='))),mine=++opened,num=(k,a,b)=>{const v=q.get(k);return/^\d+(\.\d+)?$/.test(v)&&+v>=a&&+v<=b?+v:undefined};
+ if(!q.has('area')&&!q.has('day'))return;
+ // the numbers of the sender, so both see the same amounts. They are not saved
+ const [code,...p]=(q.get('prices')||'INR').split('_'),known=Object.hasOwn(CODES,code),sent=known&&p.length==2&&p.every(v=>/^\d+(\.\d+)?(e[+-]?\d+)?$/.test(v)&&+v<=1e7);costs.cur=known?CODES[code]:'₹';if(sent)costs.own[costs.cur]=p.map(Number);else delete costs.own[costs.cur];costs.sent=sent;for(const k in HOURS)costs[k]=num(k,0,8760)??HOURS[k];fields();
+ if(q.get('day')=='example'){await example();if(mine!=opened)return;if(rec?.made){setPlaying(false);const t=/^(\d{1,2}):(\d\d)(?::(\d\d))?$/.exec(q.get('time'));setTime(rec.t0+(t?t[1]*3600+t[2]*60+ +(t[3]||0):0))}}
+ else{$('load').value=num('load',40,100)??$('load').defaultValue;S.load=$('load').value/100;if(rec||S.mode!='run'||S.sm!='run')useSource(null);const f=q.get('fault');if(Object.hasOwn(FAULTS,f))$(FAULTS[f]).click();costUnit=q.get('unit')=='st'?'st':'gt'}
+ xrT=+(q.get('xray')=='1');opT=+(q.get('open')=='1');const area=q.get('area');pick(Object.hasOwn(PARTS,area)?area:'all');
+ const c=(q.get('camera')||'').split('_').map(Number);if(c.length==5&&c.every(Number.isFinite))camView(c);
+ showCost(q.get('cost')=='1')}
+addEventListener('hashchange',openLink);
+
+{const [note,button]=$('link').children;let timer;const say=t=>{note.textContent=t;clearTimeout(timer);timer=setTimeout(()=>note.textContent='',5000)};
+ button.onclick=async()=>{
+  if(rec&&!rec.made)return say('A link cannot hold your file. It stays on this device.');
+  const url=viewLink(),mine=/[&#](prices|off|stop)=/.test(url);
+  try{await navigator.clipboard.writeText(url);say(`Link copied. It opens this view${mine?' with your prices and hours':''}${/&fault=|#fault=/.test(url)?' and starts the fault again':''}.`)}
+  catch{prompt('Copy this link:',url)}}}

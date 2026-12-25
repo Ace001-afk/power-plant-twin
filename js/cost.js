@@ -3,6 +3,7 @@
    The average of the hour before is taken as what the plant would have gone on making. Counted from the first alarm until every turbine
    that ran before is back and the output has stopped rising. Repairs, damage and penalties are not in it */
 const MONEY={'₹':['en-IN',5000,2000],'$':['en-US',50,12],'€':['en-IE',90,30],'£':['en-GB',80,28]}; // number format, example prices for a MWh of power and a MWh of gas
+const HOURS={off:6,stop:2}; // example hours: off after a trip (simulation), planned stop
 
 /* whether the output was measured between line i-1 and line i */
 const measured=r=>{const gap=Math.max(r.ch.mw.gap,r.ch.st.gap),ok=i=>valueAt(r.ch.mw,r.t[i]).ok&&valueAt(r.ch.st,r.t[i]).ok;return i=>r.t[i]-r.t[i-1]<=gap&&ok(i)&&ok(i-1)};
