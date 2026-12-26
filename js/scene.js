@@ -1,6 +1,6 @@
 /* ---------- 3D ---------- */
-let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{},fitView=()=>{};
-function pick(k,keep){if(!keep)tour=-1;if(k!='com')washOn=false;sel=k;view(k);ui()}
+let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{},fitView=()=>{},camNow=()=>null,modelsIn=Promise.resolve(); // camNow: the view for the loading screen, modelsIn: every model is in its place or missing
+function pick(k,keep){if(!keep)tour=-1;if(k!='com')washOn=false;sel=k;shownTab='details';view(k);ui()}
 const buildScene=()=>{
 const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.32;
@@ -421,14 +421,9 @@ const useRoom=parts=>{
   else if(k=='rmWalls')shell(o,sc,XB);
   else{if(/^status light/i.test(o.material.name)){const m=o.material=own(o.material,'led');if(!ledM.includes(m))ledM.push(m)}place(o,sc,k=='rmDesk'?rmCut.inside:inner)}}}
  R.shadowMap.needsUpdate=true};
-loadModel('models/gas-turbine.glb',gtPart).then(p=>p&&useModel(p));
-loadModel('models/steam-turbine.glb',stPart).then(p=>p&&useSteam(p));
-loadModel('models/boiler.glb',hrPart).then(p=>p&&useBoiler(p));
-loadModel('models/cooling-towers.glb',ctPart).then(p=>p&&useTowers(p));
-loadModel('models/switchyard.glb',ydPart).then(p=>p&&useYard(p));
-loadModel('models/gas-supply.glb',gsPart).then(p=>p&&useGas(p));
-loadModel('models/water.glb',wtPart).then(p=>p&&useWater(p));
-loadModel('models/control-room.glb',rmPart).then(p=>p&&useRoom(p));
+// the loading screen (js/loader.js) follows them by the key of their area
+modelsIn=Promise.all([['gt','gas-turbine',gtPart,useModel],['st','steam-turbine',stPart,useSteam],['hrsg','boiler',hrPart,useBoiler],['cool','cooling-towers',ctPart,useTowers],['yard','switchyard',ydPart,useYard],['gas','gas-supply',gsPart,useGas],['water','water',wtPart,useWater],['ctl','control-room',rmPart,useRoom]]
+ .map(([k,f,sort,use])=>loadModel(`models/${f}.glb`,sort).then(p=>p&&use(p)).catch(e=>console.error(e)).then(()=>loader.part(k,1))));
 // gas path particles
 const N=1100,pos=new Float32Array(N*3),col=new Float32Array(N*3),pt=Array.from({length:N},()=>({x:lerp(-.5,10,rnd()),a:rnd()*6.283,r:rnd()}));
 const pg=new T.BufferGeometry();pg.setAttribute('position',new T.BufferAttribute(pos,3));pg.setAttribute('color',new T.BufferAttribute(col,3));
@@ -455,6 +450,7 @@ camView=v=>{if(v){auto=false;const [x,z,r,th,ph]=v;want.t.x=clamp(x,-90,90);want
  const [t,r,th,ph]=PARTS[sel].v;if(!auto&&(want.t.x!=t[0]||want.t.z!=t[2]||want.r!=r||want.th!=th||want.ph!=ph))return[want.t.x,want.t.z,want.r,want.th%6.2832,want.ph].map((x,i)=>+x.toFixed(i<3?1:3))};
 /* a tap on the plant chooses the area under it, the ground around it included, and inside the hall of the gas turbine the part. Areas: x from, x to, z from, z to. Parts of the gas turbine: x from which each begins */
 const LAND={gt:[-16,14,-11,11],st:[-20,17,-38,-14],hrsg:[14,52,-11,11],cool:[8,62,-85,-38.5],yard:[-75,-20,-34,9],gas:[14,41,20,37],water:[48,78,-30,16],ctl:[-19,5,21,35]},ALONG=[['tur',4.7],['bur',3.1],['com',-2.3],['brg',-3.9],['gen',-99]];
+camNow=()=>{const r=cv.getBoundingClientRect(),wide=innerWidth>=1080;return{t:cur.t.toArray(),r:cur.r*fit,th:cur.th,ph:cur.ph,x:r.left+W/2-(wide?(sideR-side)/2:0),y:r.top+H/2-(wide?30:0),s:H/2/Math.tan(cam.fov*Math.PI/360)}};
 const ray=new T.Raycaster(),seen=o=>{for(let p=o;p;p=p.parent)if(!p.visible)return false;const m=[o.material].flat()[0];return m.visible!==false&&!(m.transparent&&m.opacity<.4)};
 const tap=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
  const p=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object))?.point;if(!p)return;
@@ -486,7 +482,7 @@ go=dt=>{
  cur.t.lerp(want.t,k);cur.r=lerp(cur.r,want.r,k);cur.th=lerp(cur.th,want.th,k);cur.ph=lerp(cur.ph,want.ph,k);
  const r=cur.r*fit;cam.position.set(cur.t.x+r*Math.sin(cur.ph)*Math.sin(cur.th),Math.max(.6,cur.t.y+r*Math.cos(cur.ph)),cur.t.z+r*Math.sin(cur.ph)*Math.cos(cur.th));cam.lookAt(cur.t);sc.fog.near=r+55;sc.fog.far=r+240;
  xr=lerp(xr,xrT,k);op=lerp(op,opT,k);if(Math.abs(op-opT)<.002)op=opT;
- xrayU.k.value=xr;for(const o of outlines)o.visible=xr>.01;const px=(c,q)=>H/Math.max(1,cam.position.distanceTo(c)-q);for(const [o,c,q] of inner)o.visible=(xr>.01||op>0)&&px(c,q)>8;for(const [o,c,q,n] of small){const see=px(c,q)>n;if(o.visible!=see){o.visible=see;if(o.castShadow)R.shadowMap.needsUpdate=true}}for(const m of solids){const tr=xr>.01;if(m.transparent!=tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true}m.opacity=1-xr*.97}
+ xrayU.k.value=xr;for(const o of outlines)o.visible=xr>.01;const px=(c,q)=>H/Math.max(1,cam.position.distanceTo(c)-q);for(const [o,c,q] of inner)o.visible=(xr>.01||op>0)&&px(c,q)>7;for(const [o,c,q,n] of small){const see=px(c,q)>n;if(o.visible!=see){o.visible=see;if(o.castShadow)R.shadowMap.needsUpdate=true}}for(const m of solids){const tr=xr>.01;if(m.transparent!=tr){m.transparent=tr;m.depthWrite=!tr;m.needsUpdate=true}m.opacity=1-xr*.97}
  lids.position.y=AX+op*3.1;lid2.position.y=SY+op*4.6;
  for(const g of ghosts){const a=g.keys.includes(area()),t=Math.min(a?g.on??.03:g.base,xr>.01?lerp(g.base,g.x??.05,xr):1);g.v=lerp(g.v,t,k);g.m.opacity=g.v;g.m.visible=g.v>.01;if(g.base==1){const d=g.v>.96;if(g.m.depthWrite!=d){g.m.depthWrite=d;g.m.needsUpdate=true}}}if(op!=lastOp){R.shadowMap.needsUpdate=true;lastOp=op}
  for(const c of [hrCut,ctCut,rmCut]){const see=c.w.v<.97;if(see!=c.open){c.open=see;for(const o of c.front)o.castShadow=!see;R.shadowMap.needsUpdate=true}for(const [o] of c.inside)o.visible=see}

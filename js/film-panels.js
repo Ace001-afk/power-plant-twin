@@ -9,8 +9,8 @@ function filmNotice(){
   :k=='stop'?[`Plant stopped after ${end} minutes`,`The gas in the turbine had cooled from ${fmt(hot[0])} to ${fmt(hot[59])} °C before the flame went out. In a trip it goes out at full heat.`]
   :[`The day: ${fmt(made[end])} MWh made`,`Sold for ${cash(sold[end]*p[0])}, gas for ${cash(gas[end]*p[1])}, at ${priceNote()} prices. CO₂: ${fmt(gas[end]*CO2)} t.`],'go','','Back to normal']}
 /* list of steps */
-const stepList=()=>{setText($('steps').firstElementChild,film.head);$('steps').lastElementChild.innerHTML=film.steps.map((s,i)=>`<li><button data-step="${i}"><i class="dot"></i><span>${s.n}</span><small>${Math.floor(s.at/60)}:${String(s.at%60).padStart(2,'0')}</small></button></li>`).join('')};
-const stepMarks=()=>[...$('steps').lastElementChild.children].forEach((e,i)=>{const b=e.firstChild,now=i==film.n&&!filmDone();if(now)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.firstChild.style.setProperty('--k',now?C.blue:i<=film.n?C.teal:'#77828e')});
+const stepList=()=>{setText($('steps').firstElementChild,film.head);$('steps').children[1].innerHTML=film.steps.map((s,i)=>`<li><button data-step="${i}"><i class="dot"></i><span>${s.n}</span><small>${Math.floor(s.at/60)}:${String(s.at%60).padStart(2,'0')}</small></button></li>`).join('')};
+const stepMarks=()=>[...$('steps').children[1].children].forEach((e,i)=>{const b=e.firstChild,now=i==film.n&&!filmDone();if(now)b.setAttribute('aria-current','step');else b.removeAttribute('aria-current');b.firstChild.style.setProperty('--k',now?C.blue:i<=film.n?C.teal:'#77828e')});
 
 /* ---------- box beside the stop and the day: a chart over the whole film with a line at the time shown ---------- */
 let peekF=-1; // minute under the finger, -1 for none
@@ -44,4 +44,4 @@ function morePanel(){
 
 /* ---------- light: follows the time on the page, or always day or night ---------- */
 const LIGHTS={'':['Auto light','The light follows the clock.','<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'],day:['Day','Always day.','<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/>'],night:['Night','Always night.','<path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/>']};
-const setLight=k=>{lightBy=k;const [n,,d]=LIGHTS[k];$('light').innerHTML=`<svg viewBox="0 0 24 24">${d}</svg>${n}`};setLight('');
+const setLight=k=>{lightBy=k;const [n,,d]=LIGHTS[k],b=$('light');b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;b.title=`Light: ${k?'always '+n.toLowerCase():'by the clock'}`;b.setAttribute('aria-label',b.title)};setLight('');

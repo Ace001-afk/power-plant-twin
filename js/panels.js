@@ -19,7 +19,7 @@ function log(t,k,at=clock(),note){const li=document.createElement('li'),tm=docum
 log('Plant running normally','g');
 /* output of the last minute, one [gas turbine, steam turbine] pair a second. With a recording: 61 pairs from histT to the time shown */
 const hist=Array.from({length:61},()=>[S.mw,S.st]);const flat=()=>hist.forEach(h=>{h[0]=S.mw;h[1]=S.st});const TOP=500; // end of the scale of the output charts, MW
-let ht=0,histT=0,look=-1,safeTop=46,safeEnd=50; // labels stay between safeTop (title or alarm message) and safeEnd (control bar, desktop)
+let ht=0,histT=0,look=-1,safeTop=60,safeEnd=50; // labels stay between safeTop (title or alarm message) and safeEnd (control bar, desktop)
 {const svg=$('trend'),at=e=>{const r=svg.getBoundingClientRect();look=Math.round(clamp((e.clientX-r.left)/r.width,0,1)*60);panels()};
  svg.addEventListener('pointermove',at);svg.addEventListener('pointerdown',at);for(const n of ['pointerleave','pointercancel'])svg.addEventListener(n,()=>{look=-1;panels()});
  svg.firstElementChild.innerHTML=[0,200,400].map(v=>`<path d="M0 ${83.5-v/TOP*84}H270" stroke="#39424c" fill="none" vector-effect="non-scaling-stroke"/>`).join('');
@@ -80,10 +80,11 @@ function ui(){
  for(const tb of [$('tabs'),$('sub')]){const act=tb.querySelector('[aria-pressed=true]');if(act)tb.scrollLeft=act.offsetLeft-tb.offsetLeft-tb.clientWidth/2+act.offsetWidth/2}
  const b1=!S.hush&&(S.mode=='fault'||S.mode=='trip'),b2=!S.hush&&(S.sm=='fault'||S.sm=='trip'),bad3=S.alarm3?DRILLS[S.wrong].area:'',old=serviceOn?dueSoon():[],lost=S.slow?LOSS[S.slow.k][3]:'';
  const warned=soonest()?.[0];
+ $('pins').classList.toggle('quiet',a!='all'&&a!='gt'); // inside an area the names of the others would only be in the way
  pins.forEach(b=>{const k=b.dataset.k,p=PARTS[k];b.hidden=a=='gt'?p.u!='gt':!!p.u;b.classList.toggle('on',k==sel);b.classList.toggle('bad',b1&&(k=='brg'||k=='gt')||b2&&(k=='st'||k=='cool'&&S.sm=='fault'&&!S.drill)||!!bad3&&(k==bad3||k==PARTS[bad3].u));b.classList.toggle('warn',!!warned&&(k==WATCH[warned][4]||k=='gt'&&WATCH[warned][5]=='gt')||!!lost&&(k==lost||k==PARTS[lost].u)||old.includes(k));b.w=b.lastChild.offsetWidth});
  $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('cost').setAttribute('aria-pressed',costOn);label('cost',costOn?'Hide the cost':'Cost of a fault');$('service').setAttribute('aria-pressed',serviceOn);$('train').setAttribute('aria-pressed',S.drill);label('train',S.drill?'Stop training':'Training');$('film').setAttribute('aria-pressed',!!film);label('film',film?'Back to normal':'Fast motion');if(film||S.drill)showFilms(false);
  const few=S.drill||!!film;$('acts').classList.toggle('few',few);for(const i of ['tour','cost','service'])$(i).hidden=few;$('copy').hidden=$('film').hidden=S.drill;$('train').hidden=$('events').hidden=!!film;$('steps').hidden=!film;$('more').hidden=!film||film.k=='start';$('limits').hidden=film?.k=='day'||!!duo;$('play').hidden=!rec&&!film;$('try').hidden=$('loadl').hidden=$('airl').hidden=!!rec||few;
- $('both').hidden=!duo;$('app').classList.toggle('two-days',!!duo);fitView();
+ $('both').hidden=!duo;$('app').classList.toggle('two-days',!!duo);fitView();tabMarks();toolRow();
  $('money').hidden=!costOn;$('cleaning').hidden=!washOn;$('part').hidden=costOn||washOn;$('part').classList.toggle('first',serviceOn||few);label('open',opT?'Close turbines':'Open turbines');
  $('tour').setAttribute('aria-pressed',tour>=0);label('tour',tour>=0?'Stop tour':'Follow the energy');
  $('cap').hidden=tour<0;if(tour>=0){const [n,t,d]=$('cap').children;n.textContent=`${tour+1} of ${TOUR.length}`;t.textContent=PARTS[sel].n;d.textContent=PARTS[sel].d}
@@ -177,7 +178,7 @@ function lostChart(f,loss){
  q('.curve').setAttribute('d',d);q('.gone').setAttribute('d',g);q('.lt').setAttribute('d',`M0 ${y(level)}H270`);setText(q('small'),`Before the fault ${mw(level)}`);q('small').style.top=y(level)/.7+'%';
  const on=peekC>=0,t=lerp(a,b,peekC),v=on?out(t):0,[l,r]=$('lost').lastElementChild.children;q('.peek').setAttribute('d',on?`M${x(t)} 0V70`:'');setText(l,on?`${clock(t).slice(0,5)}: ${v===v?mw(v):'No data'}`:clock(a).slice(0,5));setText(r,on?'':clock(b).slice(0,5))}
 {const box=$('lost').firstElementChild,at=e=>{const r=box.getBoundingClientRect();peekC=clamp((e.clientX-r.left)/r.width,0,1);panels()};box.addEventListener('pointermove',at);box.addEventListener('pointerdown',at);for(const n of ['pointerleave','pointercancel'])box.addEventListener(n,()=>{peekC=-1;panels()})}
-function showCost(v){costOn=v;if(v){serviceOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('money').scrollIntoView({behavior:calm?'auto':'smooth'})}
+function showCost(v){costOn=v;if(v){showTab('details');serviceOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('money').scrollIntoView({behavior:calm?'auto':'smooth'})}
 /* maintenance (js/service.js): shown in place of the readings. Dates count from the day shown, in a recording from its day */
 let serviceOn=false,jobsNow='';
 const usual={},inside=k=>k=='all'?Object.keys(SERVICE):k=='gt'?Object.keys(SERVICE).filter(q=>PARTS[q].u=='gt'):[k];
@@ -190,7 +191,7 @@ function servicePanel(){
  else{const s=SERVICE[sel],[q]=plan([sel]);h+=(q.wear?`<p class="warn${q.wear.now?' now':''}">${q.wear.text}</p>`:'')+`<p>${s.next}.</p>`+row('Running hours',fmt(s.h)+' h')+row('Last service',date(-s.since/RUN))+row('Work done',s.did)+(sel=='com'&&(!rec||rec.made)?row('Last wash',date(-washedAgo())):'')+row('Next inspection',date(q.days))
   +`<div class="hours">${bar(q)}<div class="axis"><small>${fmt(s.since)} h since service</small><small>due at ${fmt(s.every)} h</small></div></div><p class="est">${fmt(hoursLeft(sel))} running hours left, about ${inDays(q.days)}. ${s.stop?`The ${s.stop=='gt'?'gas':'steam'} turbine must stand still for ${s.days} days.`:'The plant can run on during the work.'}</p>`+(sel=='com'?washButton:'')}
  h+=note;if(h!=jobsNow||!$('part').querySelector('.fine')){jobsNow=h;$('part').innerHTML=h}}
-function showService(v){serviceOn=v;if(v){costOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
+function showService(v){serviceOn=v;if(v){showTab('details');costOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
 function panels(){
  const p=PARTS[sel],h=heat(),part=$('part'),mode=sel+(duo?' two':'')+(serviceOn?' service':S.drill?' drill':film?' '+film.k+(toGrid()<0):' '+lossHere());if(built!=mode){built=mode;serviceOn||build()}if(costOn)costPanel();if(washOn)washPanel();
  if(serviceOn)servicePanel();else{beside(part);if(!S.drill&&!film&&lossHere())lossCurve(S.slow.k)}
@@ -212,7 +213,7 @@ function panels(){
  for(const e of $('tabs').children){const [v,k]=A[e.dataset.k];setText(e.lastChild,v);e.firstChild.style.setProperty('--k',k)}
  if(film){stepMarks();if(film.k!='start')morePanel()}
  const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn||n[3]=='wash'&&washOn);q.dataset.f=k?'':n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':n[3]=='wash'?'Best day to wash':n[5]||$(n[3]).textContent)}
- safeTop=n?al.offsetTop+al.offsetHeight+4:46;
+ safeTop=n?al.offsetTop+al.offsetHeight+4:60;limitDot();fillBars();
  $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');
  $('odo').innerHTML=[...S.mwh.toFixed(1).padStart(6,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');
  {const q=$('sub').offsetHeight;safeEnd=$('ctl').offsetHeight-(q&&q+8)-12}

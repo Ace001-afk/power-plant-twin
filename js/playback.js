@@ -32,16 +32,14 @@ function setPlaying(v){playing=v;$('run').setAttribute('aria-label',v?'Pause':'P
 function replay(dt){S.t+=dt;if(!playing)return;setTime(recT+dt*speed);if(recT>=rec.t1){setPlaying(false);panels()}}
 
 /* ---------- choosing the source ---------- */
-const about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
-/* one more line there, in place of the one that was added before */
-const aboutMore=t=>{const p=$('about');p.querySelector('.more')?.remove();const s=document.createElement('span');s.className='more';s.textContent=t;p.append(s)};
+const about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);if(bad)showSource(true);saidNotes('');p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
 /* ---------- films (js/films.js) use the same play bar, recT is the time since the film began ---------- */
 function filmTo(x){
  recT=clamp(x,0,film.end*60);const m=recT/60,n=stepAt(m),old=film.steps[film.n],s=film.steps[n];Object.assign(S,film.at(m),{mwh:minute(film.made,m)});
  hist.forEach((h,i)=>{h[0]=minute(film.mw,m*i/60);h[1]=minute(film.st,m*i/60)});film.n=n;
  const key=[n,S.mode,S.sm,filmDone()].join();
  // the view goes along with the steps as long as the area of the step is selected
- const along=old!=s&&(!old||s.area&&sel==old.area);if(old!=s)offXray();if(along&&s.xray){film.had=xrT;xrT=1}if(along)pick(s.area||'all');else if(key!=film.key)ui();film.key=key;
+ const along=old!=s&&(!old||s.area&&sel==old.area);if(old!=s)offXray();if(along&&s.xray){film.had=xrT;xrT=1}if(along)(old?follow:pick)(s.area||'all');else if(key!=film.key)ui();film.key=key;
  timeline()}
 /* X-ray that a step has switched on goes back to what it was before */
 const offXray=()=>{if(film&&film.had>=0){xrT=film.had;film.had=-1}};
@@ -64,7 +62,7 @@ function useSource(r,made,two=null){
  endNote();endDrill();offXray();film=null;if(r)loadNotes(r);duo=two;S.boot=S.dirty=false;S.dirt=S.foul=0;S.slow=null;washes.ago=null;rec=r;look=-1;told=-1;shown='';S.no.clear();
  for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(two?'two':r?made?'example':'file':'sim'));
  setText($('next'),'Next event');$('play').classList.remove('steps');
- setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
+ setText($('kind'),r?made?'Example data':two?'Two files':r.name:'Simulated data');$('from').title='Where the readings come from'+(r&&!made&&!two?': '+r.name:'');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
  setText($('foot'),(r?`${made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows and forecasts are estimates. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
  if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
   const top=Math.max(450,...Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v})),pts=Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return`${i*2.5} ${(39-(valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v)/top*36).toFixed(1)}`}).join('L');
@@ -74,7 +72,7 @@ function useSource(r,made,two=null){
    :made?[r.name==EXAMPLES.later?'Made up, not from a real plant. A warm day on which nothing fails. But the compressor is dirty, so the gas turbine burns more gas than expected.':'Made up, not from a real plant. A cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.',[template(r.name),' as a pattern.']]:[`${r.name}: ${time}`,...r.notes]);
   setPlaying(true);setTime(r.t0)}
  else{noteButtons();clearTrail();clearDrift();Object.assign(S,NORMAL,{no:S.no,early:{},t:S.t,load:$('load').value/100,air:+$('air').value,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});S.vac=vac0();flat();playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
- ui()}
+ showSource(!!r&&!made&&(!!two||r.notes.length>0));ui()} // what an own file does not hold is told at once
 const oops=(e,made)=>{if(!e.plain)console.error(e);const t=e.plain?e.message:made?'The example file could not be loaded. Check the connection and try again.':'This file could not be read.';about([t,...made?[]:[[template(),' to see the columns.']]],true);if(duo){duo.oops=t;panels()}};
 async function openText(get,name,made){try{const text=await get();useSource(readRecording(text,name,made),made)}catch(e){oops(e,made)}}
 /* Excel can save text as UTF-16, everything else is read as UTF-8 */
@@ -86,11 +84,11 @@ let into='';const pickFile=v=>{into=v;$('file').click()};
 async function openFiles(files,into){
  try{const list=[],notes=[];if(files.length>9)fail('Choose one recording, or two to compare them.');for(const f of files){const text=await fileText(f),table=readTable(text);if(isNotes(table))notes.push({name:f.name,table});else if(list.length>1)fail('Choose one recording, or two to compare them.');else list.push(readRecording(text,f.name,false,table))}
   if(!list[0]);else if(list[1])showTwo(...list);else if(into==='add'&&rec&&!rec.made)showTwo(rec,list[0],list[0]);else if(duo&&!rec.made&&typeof into=='number')showTwo(duo.days[1-into],list[0],list[0]);
-  else{useSource(list[0]);if(into==='pair')about(['This is the first day. Press Compare two days again to open the second one.',...list[0].notes])}
+  else{useSource(list[0]);if(into==='pair'){about(['This is the first day. Press Compare two days again to open the second one.',...list[0].notes]);showSource(true)}}
   if(notes[0])openNotes(notes)}
  catch(e){oops(e)}}
 document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
- if(k=='sim'){if(rec||film)useSource(null);else intro()}
+ if(k=='sim'){if(rec||film)useSource(null);else{intro();showSource(false)}}
  if(k=='example')example();
  if(k=='file')pickFile('');
  if(k=='two'){if(duo)endTwo();else if(rec&&!rec.made)pickFile('add');else twoExamples()}};

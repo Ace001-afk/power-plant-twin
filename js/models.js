@@ -118,7 +118,7 @@ function splitMesh(mesh,first){
 
 async function loadModel(url,sort){
  let buf;
- try{const r=await fetch(url);if(!r.ok)throw 0;buf=await r.arrayBuffer();
+ try{buf=await loader.file(url);
   if(new TextDecoder().decode(buf.slice(0,4))!='glTF')throw 0}catch{console.info(url+' not found, using the placeholder shapes');return null}
  try{
   const [{GLTFLoader},{MeshoptDecoder}]=await Promise.all(['loaders/GLTFLoader.js','libs/meshopt_decoder.module.js'].map(f=>import(glbCode+f)));

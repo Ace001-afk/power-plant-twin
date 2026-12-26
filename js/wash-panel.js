@@ -13,7 +13,7 @@ $('cleaning').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.ta
 $('cleaning').addEventListener('change',washFields); // an empty or wrong field shows the last good number again
 $('washback').onclick=()=>showWash(false);
 document.addEventListener('click',e=>{if(e.target.closest('[data-wash]'))showWash(true)});
-function showWash(v){washOn=v;if(v){costOn=serviceOn=false;if(tour>=0)tour=-1;washFields();if(sel!='com')pick('com')}ui();if(duo||matchMedia('(max-width:1079px)').matches)$(v?'cleaning':'part').scrollIntoView({behavior:calm?'auto':'smooth'})}
+function showWash(v){washOn=v;if(v){showTab('details');costOn=serviceOn=false;if(tour>=0)tour=-1;washFields();if(sel!='com')pick('com')}ui();if(duo||matchMedia('(max-width:1079px)').matches)$(v?'cleaning':'part').scrollIntoView({behavior:calm?'auto':'smooth'})}
 /* why there is no best day yet */
 const washWhy=q=>({off:'The gas turbine does not run normally now. What the dirt costs can only be measured while it runs.',wait:'Not measured yet. The plant has to run steadily for half an hour first.',fuel:'This file has no gas flow (fuel_kg_s), so nobody can tell what the dirt costs.',
  short:'The page has to watch the loss for at least three days before it can tell how fast the dirt comes.',fresh:`The file shows a wash on ${rec&&day(q.since)||'day '+(Math.floor((q.since-rec?.t0)/86400)+1)}. It takes three days to see how fast the dirt comes back.`,

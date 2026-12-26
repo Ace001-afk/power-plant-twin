@@ -6,7 +6,13 @@ A 3D digital twin demo of a combined cycle gas power plant that runs in the brow
 
 Then open http://localhost:5173. It needs internet access for Three.js and the font.
 
-The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file, or compare two of them. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
+The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file, or compare two of them. The menu at the top right opens them and always shows where the readings come from. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
+
+## Finding your way
+
+- While the page loads, the plant stands there in lines. Every area grows with the share of its 3D model that has arrived. On a slow connection **Open the plant now** opens the page at once with simple shapes, and the detailed models follow.
+- Left: the output with **Load** and **Air**, and the areas of the plant. Right: **Details** of the chosen area, **Limits and faults**, and **Events**. A dot on **Limits and faults** is amber with an early warning and red when a limit is passed.
+- Below: X-ray, open turbines, the tour along the energy, fast motion, cost, maintenance and training. On a phone the last four are behind **More tools**, and the output has its own tab.
 
 ## Expected and actual
 
@@ -46,7 +52,7 @@ The page says what is better and what is worse at the same output, because a day
 
 ## Day and night
 
-The light follows the clock on the page: your own time in the simulation, the recorded time in a recording, and the time of day in fast motion. After dark the lamps, windows and halls are lit. **Auto light** changes to always day, then always night.
+The light follows the clock on the page: your own time in the simulation, the recorded time in a recording, and the time of day in fast motion. After dark the lamps, windows and halls are lit. The light button at the top changes to always day, then always night.
 
 ## Weather, maintenance and training
 
@@ -56,7 +62,7 @@ The light follows the clock on the page: your own time in the simulation, the re
 
 ## Link to a view
 
-**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, two example days compared, the area, the camera, the cost with your prices and hours, the best day to wash, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
+The link button at the top copies an address that opens the page as you see it: the moment in the example day or in fast motion, two example days compared, the area, the camera, the cost with your prices and hours, the best day to wash, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
 
     https://ace001-afk.github.io/power-plant-twin/#day=example&time=23:00&area=brg&cost=1
 

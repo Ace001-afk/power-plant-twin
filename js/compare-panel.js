@@ -8,7 +8,7 @@ function showTwo(first,second,shown,u){
  const dated=first.date&&second.date,[a,b]=dated&&second.t0<first.t0?[second,first]:[first,second],year=r=>new Date(r.t0*1000).getUTCFullYear(),name=r=>new Date(r.t0*1000).toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',...year(a)!=year(b)?{year:'numeric'}:{}});
  let names=dated?[name(a),name(b)]:[];if(!dated||names[0]==names[1])names=['Day A','Day B'];
  const n=shown==a?0:1,two={days:[a,b],n,zero:zeros(a,b),names,at:sameLoad(a,b),sums:[totals(a),totals(b)]};
- useSource(two.days[n],two.days[n].made,two);if(u!==undefined)setTime(two.zero[n]+u);panels();if(matchMedia('(max-width:1079px)').matches)$('both').scrollIntoView({behavior:calm?'auto':'smooth'})}
+ showTab('details');useSource(two.days[n],two.days[n].made,two);if(u!==undefined)setTime(two.zero[n]+u);panels();if(matchMedia('(max-width:1079px)').matches)$('both').scrollIntoView({behavior:calm?'auto':'smooth'})}
 async function twoExamples(shown='later',u){try{const [a,b]=await Promise.all(Object.values(EXAMPLES).map(async f=>readRecording(await load(f),f,true)));showTwo(a,b,shown=='later'?b:a,u)}catch(e){oops(e,true)}}
 /* the day that is shown stays open */
 function endTwo(){const r=rec,x=recT,run=playing;useSource(r,r.made);setPlaying(run);setTime(x);panels()}
