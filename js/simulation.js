@@ -5,7 +5,7 @@ const C={amber:'#f2a93b',teal:'#41d9b5',blue:'#4fa8ea',red:'#ff5a52',steam:'#e9e
 /* ---------- simulation: step() makes the readings, or a recording does (js/playback.js) ----------
    Gas turbine: mw, rpm, vib, temp, oil. Steam side: q (heat into steam, MW), st (MW), srpm, cw (cooling flow %), vac (condenser, mbar).
    Only with a recording: fuel (kg/s), hot (bearing 2 temperature alarm), gap (nothing recorded now), no (fields without a reading now).
-   Weather: air (temperature in °C, only the simulation changes it). Only in the training: drill, hush (nothing on the page may give the fault away),
+   Weather: air (temperature in °C, from the slider or the recording. 15 when a recording does not say). Only in the training: drill, hush (nothing on the page may give the fault away),
    pace (how fast a fault grows), wrong and w (which of the four extra faults, and how far), foul (dirt in the compressor, 0 to 1), alarm3.
    bar (gas pressure), level (boiler water, %), trafo (transformer, °C): simulated only, a recording has no column for them.
    brgDue, pumpDue: the part has tripped a turbine and must be checked (js/service.js)

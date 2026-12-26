@@ -1,6 +1,6 @@
 /* ---------- 3D ---------- */
 let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{},fitView=()=>{};
-function pick(k,keep){if(!keep)tour=-1;sel=k;view(k);ui()}
+function pick(k,keep){if(!keep)tour=-1;if(k!='com')washOn=false;sel=k;view(k);ui()}
 const buildScene=()=>{
 const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
 R.setPixelRatio(Math.min(devicePixelRatio,1.75));R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.32;
@@ -459,7 +459,7 @@ const ray=new T.Raycaster(),seen=o=>{for(let p=o;p;p=p.parent)if(!p.visible)retu
 const tap=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),cam);
  const p=ray.intersectObjects(sc.children,true).find(h=>h.object.isMesh&&seen(h.object))?.point;if(!p)return;
  let k=Object.keys(LAND).find(k=>{const [a,b,c,d]=LAND[k];return p.x>a&&p.x<b&&p.z>c&&p.z<d});if(k=='gt'&&area()=='gt')k=p.y>.25?ALONG.find(q=>p.x>q[1])[0]:'';
- if(k&&k!=sel){costOn=false;pick(k)}};
+ if(k&&k!=sel){costOn=washOn=false;pick(k)}};
 const ptr=new Map();let pd=0,hit=null; // hit: where and when a single finger went down, until it moves
 const pan=(dx,dy)=>{const s=cur.r*fit*.0011,c=Math.cos(cur.th),n=Math.sin(cur.th);want.t.x=clamp(want.t.x-(dx*c+dy*n)*s,-90,90);want.t.z=clamp(want.t.z+(dx*n-dy*c)*s,-80,45)};
 cv.addEventListener('contextmenu',e=>e.preventDefault());let pc=null;

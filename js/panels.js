@@ -14,7 +14,8 @@ $('gauges').innerHTML=G.map(([n,u,m,,,k])=>`<div class="lim"><div class="row"><s
 /* colour of a limit bar. While the plant starts or stops, a limit can be passed only because it is not in use: air is in the condenser */
 const tone=(g,v)=>v>g[5][0][1]?S.boot?'#77828e':C.red:C.teal;
 const lims=[...$('gauges').children].map(e=>[e,e.querySelector('b span'),e.querySelector('i'),e.querySelector('em'),e.querySelectorAll('.tks small')]);
-function log(t,k,at=clock()){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement('span');tm.textContent=at;s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove()}
+/* note: a shift note, which can be pressed */
+function log(t,k,at=clock(),note){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement(note?'button':'span');if(note)s.note=note;tm.textContent=at;s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove()}
 log('Plant running normally','g');
 /* output of the last minute, one [gas turbine, steam turbine] pair a second. With a recording: 61 pairs from histT to the time shown */
 const hist=Array.from({length:61},()=>[S.mw,S.st]);const flat=()=>hist.forEach(h=>{h[0]=S.mw;h[1]=S.st});const TOP=500; // end of the scale of the output charts, MW
@@ -37,7 +38,7 @@ const PARTS={
  yard:{n:'Switchyard',p:[-47,14,-14],d:'Transformers raise the voltage so power can travel a long way with little loss.',r:()=>[[toGrid()<0?'From the grid':'To the grid',rd('mw st',mw(Math.abs(toGrid()))),'grid'],['Transformer',rd('trafo',fmt(S.trafo)+' °C'),'trafo'],['Line voltage','400 kV'],['Used on site',rd('mw st',mw(siteUse()))]],v:[[-44,4,-14],50,-.5,1.1]},
  water:{n:'Water',p:[58.2,8.6,-9],d:'Water from the reservoir is cleaned here. Most goes to the cooling towers, and a little is purified for the boiler.',r:()=>[['Water used',rd('q st',fmt(rejected()/2.45*1.25)+' kg/s')],['Pure water to boiler',rd('q',(steam()*.015).toFixed(1)+' kg/s')],['Pure water tanks','2 of 2 full']],v:[[61.5,1.4,-3.5],36,.42,1.02]},
  ctl:{n:'Control room',p:[-7.8,9,23.4],d:'Operators watch the plant and start or stop units from here. Their screens show the same readings as this page.',r:()=>[['Units online',rd('mw st',(+on()+(S.st>1))+' of 2')],['Active alarms',(S.alarm||S.mode=='trip')+(S.alarm2||S.sm=='trip')+S.hot+S.alarm3||'None'],['Load set point',rd('load',Math.round(S.load*100)+'%')]],v:[[-7.2,4.6,27],18,.2,1.0]},
- com:{n:'Compressor',u:'gt',p:[1.4,4.9,0],d:'Fourteen rows of blades here squeeze the incoming air.',r:()=>[['Pressure ratio',ratio().toFixed(1),'ratio'],['Exit air',fmt(comp())+' °C'],['Air flow',fmt(airFlow())+' kg/s','intake']],v:[[1.4,3,0],10,.45,1.12]},
+ com:{n:'Compressor',u:'gt',p:[1.4,4.9,0],d:'Fourteen rows of blades here squeeze the incoming air.',r:()=>[['Pressure ratio',ratio().toFixed(1),'ratio'],['Exit air',fmt(comp())+' °C'],['Air flow',fmt(airFlow())+' kg/s','intake'],['Outside air',rd('air',fmt(S.air)+' °C')]],v:[[1.4,3,0],10,.45,1.12]},
  bur:{n:'Combustor',u:'gt',p:[3.9,5.7,0],d:'Fuel gas burns inside a ring of cans.',r:()=>[['Firing temperature',flame()?fmt(fire())+' °C':S.boot?'No flame':'Flame out'],['Fuel gas',rd('fuel',fuel().toFixed(1)+' kg/s'),'fuel'],['Cans lit',flame()?'14 of 14':'0 of 14']],v:[[3.9,3,0],9.5,.75,1.08]},
  tur:{n:'Turbine',u:'gt',p:[5.6,5.1,0],d:'Hot gas expands through four rows of blades and spins the shaft.',r:()=>[['Inlet gas',fmt(fire())+' °C'],['Exhaust gas',fmt(exh())+' °C'],['Blade rows','4']],v:[[5.8,3,0],10,.8,1.1]},
  gen:{n:'Generator',u:'gt',p:[-6.7,5.1,0],d:'Turns shaft rotation into electricity for the grid.',r:()=>[['Output',rd('mw',mw(S.mw)),'mw'],['Frequency',rd('rpm',(S.rpm/60).toFixed(1)+' Hz'),'hz'],['Cooling','Hydrogen']],v:[[-6.4,3,0],12,-.4,1.15]},
@@ -71,7 +72,7 @@ function notice(){
  if(S.slow)return lossNotice();
  if(S.dirty)return[C.amber,'The compressor is getting dirty','In a real plant this takes weeks. Compare the output with the expected one.','fault3']}
 /* a loss that lasts (js/expected.js), and what it costs */
-function lossNotice(){const {k}=S.slow,[,,why,part]=LOSS[k],a=cost(lossNow(),prices())*24,less=k=='mw';return[C.amber,lossText(S.slow),(S.dirty?'The compressor is dirty. No limit is near.':why+(k=='vac'&&!rec?.made?' A hot day does this too.':''))+(a>=1e3?less?` It costs ${cash(a)} a day.`:k=='fuel'?` The extra gas costs ${cash(a)} a day.`:` It costs ${cash(a)} a day.`:''),S.dirty?'fault3':'',S.dirty?'':part]}
+function lossNotice(){const {k}=S.slow,[,,why,part]=LOSS[k],a=cost(lossNow(),prices())*24,less=k=='mw';return[C.amber,lossText(S.slow),(S.dirty?'The compressor is dirty. No limit is near.':why+(k=='vac'&&rec&&!rec.ch.air?' A hot day does this too.':''))+(a>=1e3?less?` It costs ${cash(a)} a day.`:k=='fuel'?` The extra gas costs ${cash(a)} a day.`:` It costs ${cash(a)} a day.`:''),S.dirty?'fault3':part=='com'?'wash':'',S.dirty?'':part]}
 function ui(){
  const a=area(),label=(id,t)=>setText($(id).querySelector('span')||$(id),t);
  const sub=a=='gt'?btns(p=>p.u=='gt'):'';if($('sub').dataset.a!=a){$('sub').dataset.a=a;$('sub').innerHTML=sub}
@@ -83,7 +84,7 @@ function ui(){
  $('xray').setAttribute('aria-pressed',!!xrT);$('open').setAttribute('aria-pressed',!!opT);$('cost').setAttribute('aria-pressed',costOn);label('cost',costOn?'Hide the cost':'Cost of a fault');$('service').setAttribute('aria-pressed',serviceOn);$('train').setAttribute('aria-pressed',S.drill);label('train',S.drill?'Stop training':'Training');$('film').setAttribute('aria-pressed',!!film);label('film',film?'Back to normal':'Fast motion');if(film||S.drill)showFilms(false);
  const few=S.drill||!!film;$('acts').classList.toggle('few',few);for(const i of ['tour','cost','service'])$(i).hidden=few;$('copy').hidden=$('film').hidden=S.drill;$('train').hidden=$('events').hidden=!!film;$('steps').hidden=!film;$('more').hidden=!film||film.k=='start';$('limits').hidden=film?.k=='day'||!!duo;$('play').hidden=!rec&&!film;$('try').hidden=$('loadl').hidden=$('airl').hidden=!!rec||few;
  $('both').hidden=!duo;$('app').classList.toggle('two-days',!!duo);fitView();
- $('money').hidden=!costOn;$('part').hidden=costOn;$('part').classList.toggle('first',serviceOn||few);label('open',opT?'Close turbines':'Open turbines');
+ $('money').hidden=!costOn;$('cleaning').hidden=!washOn;$('part').hidden=costOn||washOn;$('part').classList.toggle('first',serviceOn||few);label('open',opT?'Close turbines':'Open turbines');
  $('tour').setAttribute('aria-pressed',tour>=0);label('tour',tour>=0?'Stop tour':'Follow the energy');
  $('cap').hidden=tour<0;if(tour>=0){const [n,t,d]=$('cap').children;n.textContent=`${tour+1} of ${TOUR.length}`;t.textContent=PARTS[sel].n;d.textContent=PARTS[sel].d}
  label('fault',{run:'Bearing fault',fault:'Stop bearing fault',trip:'Restart gas turbine',start:'Gas turbine starting…'}[S.mode]);$('fault').disabled=S.mode=='start';
@@ -109,7 +110,7 @@ $('part').addEventListener('pointermove',e=>{const s=e.target.closest('.fore');i
 const PATH=['gt','com','bur','tur','hrsg'];let built='';
 const energyRows=[['Gas turbine power',C.amber],['Steam turbine power',C.teal],['Cooling towers',C.blue],['Stack','#98a3af'],['Other losses','#5f6a76']];
 function build(){const p=PARTS[sel];
- $('part').innerHTML=`<h2>${p.n}</h2>${S.drill||film||duo?'':`<p>${p.d}</p>`}<div class="vals"><div class="heads"><small></small><small></small><small></small></div>`+p.r().map((r,i)=>`<div class="row"><span>${r[0]}${S.drill?`<small>normal ${usual[sel][i]}</small>`:''}</span><em></em><b></b></div>`).join('')+'</div><p class="fine base"></p>'+(lossHere()?lossBox():'')+(S.drill?ACTS[sel]?`<button class="act" data-act="${sel}">${ACTS[sel]}</button><p class="told" role="status"></p>`:`<p class="est">${sel=='ctl'?'Nothing can be done from here.':'Choose an area or a part to act there.'}</p>`:'')
+ $('part').innerHTML=`<h2>${p.n}</h2>${S.drill||film||duo?'':`<p>${p.d}</p>`}<div class="vals"><div class="heads"><small></small><small></small><small></small></div>`+p.r().map((r,i)=>`<div class="row"><span>${r[0]}${S.drill?`<small>normal ${usual[sel][i]}</small>`:''}</span><em></em><b></b></div>`).join('')+'</div><p class="fine base"></p>'+(lossHere()?lossBox():'')+(sel=='com'&&!S.drill&&!film?washButton:'')+(S.drill?ACTS[sel]?`<button class="act" data-act="${sel}">${ACTS[sel]}</button><p class="told" role="status"></p>`:`<p class="est">${sel=='ctl'?'Nothing can be done from here.':'Choose an area or a part to act there.'}</p>`:'')
  +(duo?'':sel=='all'?`<h3>Where the fuel energy goes</h3><div class="stack">${energyRows.map(r=>`<i style="--k:${r[1]}"></i>`).join('')}</div>${energyRows.map((r,i)=>`<div class="key" style="--k:${r[1]}"><i></i><span>${r[0]}${film?.k=='start'&&i==3?' and warming up':''}</span><b></b></div>`).join('')}`
  :PATH.includes(sel)?`<h3>Gas temperature along the way, °C</h3><div class="temps">${[['Compressed','com gt'],['Firing','bur gt'],['Exhaust','tur gt'],['Stack','hrsg gt']].map(t=>`<div class="${t[1].split(' ').includes(sel)?'hi':''}"><b></b><i></i><small>${t[0]}</small></div>`).join('')}</div>`:CURVE[sel]&&!film?curveBox(CURVE[sel]):'')}
 /* the numbers of the readings. Beside them stands what they should be, or with two days (js/compare-panel.js) there is a column for each day */
@@ -117,8 +118,9 @@ function beside(part){
  const r=PARTS[sel].r(),e=duo||film?{}:expected(),now=r.map(q=>q[1]),other=duo?theirs():r.map(q=>e[q[2]]?fmt(e[q[2]][0],NORMS[q[2]][1])+NORMS[q[2]][0]:''),any=other.some(t=>t),box=part.querySelector('.vals'),[,a,b]=box.firstElementChild.children;
  const [left,right]=duo&&!duo.n?[now,other]:[other,now];box.classList.toggle('days',!!duo);box.firstElementChild.hidden=!any;if(any){setText(a,duo?duo.names[0]:'expected');setText(b,duo?duo.names[1]:'now')}
  box.querySelectorAll('.row').forEach((row,i)=>{setText(row.children[1],left[i]);setText(row.lastChild,right[i]);row.classList.toggle('amiss',!!e[r[i][2]]?.[1])});
- setText(part.querySelector('.base'),duo||film||S.drill||!r.some(q=>q[2])?'':any?!rec?'Expected: a clean plant at this load and air.':rec.made?'Expected: a clean plant at this load.':'Expected: what this plant did in its first hour at this load.':rec&&!rec.made&&runs(S.mode)?'No expected values yet. The file must first show an hour at this load.':'')}
+ setText(part.querySelector('.base'),duo||film||S.drill||!r.some(q=>q[2])?'':any?!rec?'Expected: a clean plant at this load and air.':rec.made?'Expected: a clean plant at this load and air.':`Expected: what this plant did in its first hour at this load${rec.ch.air?', changed for the air temperature':''}.`:rec&&!rec.made&&runs(S.mode)?'No expected values yet. The file must first show an hour at this load.':'')}
 /* chart of a loss: how far the reading has been off since the recording began, in the simulation over the last minute */
+const washButton='<button class="own" data-wash>Best day to wash</button>';
 const lossHere=()=>S.slow&&inPct(S.slow.k)&&!duo&&(sel==LOSS[S.slow.k][3]||sel==PARTS[LOSS[S.slow.k][3]].u)?S.slow.k:'';
 const lossBox=()=>`<h3>${{mw:'Output below expected',fuel:'Gas above expected',q:'Steam below expected',st:'Output below expected'}[S.slow.k]}, %</h3><div class="fore loss"><svg viewBox="0 0 270 64" preserveAspectRatio="none" role="img" aria-label="How far the reading is off over time"><path class="lt"/><path class="wedge"/><path class="curve"/><path class="peek"/></svg><small></small></div><div class="axis"><small></small><small>now</small></div>`;
 function lossCurve(k){
@@ -138,7 +140,7 @@ const states=()=>{const no='#77828e',A={all:[mw(total()),S.mode=='run'&&S.sm=='r
  return A};
 /* cost of a fault: shown in place of the area. A recording is measured, the simulation is worked out for a number of hours.
    costs: currency, own prices by currency, hours off after a trip, hours of a planned stop. Kept in the browser */
-let costOn=false,costUnit='gt',peekC=-1;
+let costOn=false,washOn=false,costUnit='gt',peekC=-1; // washOn: the best day to wash is shown (js/wash-panel.js)
 const costs={cur:'₹',own:{},...HOURS};try{const q=JSON.parse(localStorage.getItem('costs')||'{}'),num=v=>typeof v=='number'&&v>=0&&v<=1e7;if(q.cur in MONEY)costs.cur=q.cur;for(const k of ['off','stop'])if(num(q[k]))costs[k]=q[k];for(const k in MONEY)if(q.own?.[k]?.length==2&&q.own[k].every(num))costs.own[k]=q.own[k]}catch{}
 const kept=structuredClone(costs); // what is saved. The numbers of a link (js/link.js) are shown but not saved, costs.sent marks them
 const prices=()=>costs.own[costs.cur]||MONEY[costs.cur].slice(1),cash=v=>money(v,costs.cur);
@@ -158,7 +160,7 @@ function costPanel(){
  $('which').hidden=$('offl').hidden=!!rec;for(const b of $('which').children)b.setAttribute('aria-pressed',b.dataset.u==unit);
  $('lost').hidden=!rec||!f;for(const e of $('money').querySelectorAll(':scope>.row:not(#offl),:scope>.trk'))e.hidden=!shown;$('plan').hidden=!shown||!unit;
  const never=base&&(base.mw+base.st)*p[0]<(base.gas||0)*p[1];
- setText($('terms'),`Estimate at ${costs.sent?"the link's":costs.own[costs.cur]?'your':'example'} prices. Repairs cost extra.${never?' At these prices the gas costs more than the power brings in.':''}${f?.holes?' Times without readings are not counted.':''}`);
+ setText($('terms'),`Estimate at ${priceNote()} prices. Repairs cost extra.${never?' At these prices the gas costs more than the power brings in.':''}${f?.holes?' Times without readings are not counted.':''}`);
  if(!shown)return;
  const sum=cost(loss,p),[a,b]=$('money').querySelectorAll(':scope>.row:not(#offl)'),made=Math.max(0,loss.mwh);setText(a.firstChild,`Sales lost, ${fmt(made,made<10?1:0)} MWh`);setText(a.lastChild,cash(made*p[0]));setText(b.lastChild,gas?cash(-loss.gas*p[1]):'No data');
  const s=q('.sum');setText(s.firstChild,gas?rec&&!loss.over?'Cost so far':'Cost':'Cost without the gas');setText(s.lastChild,cash(sum));
@@ -175,7 +177,7 @@ function lostChart(f,loss){
  q('.curve').setAttribute('d',d);q('.gone').setAttribute('d',g);q('.lt').setAttribute('d',`M0 ${y(level)}H270`);setText(q('small'),`Before the fault ${mw(level)}`);q('small').style.top=y(level)/.7+'%';
  const on=peekC>=0,t=lerp(a,b,peekC),v=on?out(t):0,[l,r]=$('lost').lastElementChild.children;q('.peek').setAttribute('d',on?`M${x(t)} 0V70`:'');setText(l,on?`${clock(t).slice(0,5)}: ${v===v?mw(v):'No data'}`:clock(a).slice(0,5));setText(r,on?'':clock(b).slice(0,5))}
 {const box=$('lost').firstElementChild,at=e=>{const r=box.getBoundingClientRect();peekC=clamp((e.clientX-r.left)/r.width,0,1);panels()};box.addEventListener('pointermove',at);box.addEventListener('pointerdown',at);for(const n of ['pointerleave','pointercancel'])box.addEventListener(n,()=>{peekC=-1;panels()})}
-function showCost(v){costOn=v;if(v){serviceOn=false;if(tour>=0)tour=-1}ui();if(v&&matchMedia('(max-width:1079px)').matches)$('money').scrollIntoView({behavior:calm?'auto':'smooth'})}
+function showCost(v){costOn=v;if(v){serviceOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('money').scrollIntoView({behavior:calm?'auto':'smooth'})}
 /* maintenance (js/service.js): shown in place of the readings. Dates count from the day shown, in a recording from its day */
 let serviceOn=false,jobsNow='';
 const usual={},inside=k=>k=='all'?Object.keys(SERVICE):k=='gt'?Object.keys(SERVICE).filter(q=>PARTS[q].u=='gt'):[k];
@@ -185,12 +187,12 @@ function servicePanel(){
  const date=d=>new Date((rec?.date?recT*1000:Date.now())+d*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,bar=q=>{const s=SERVICE[q.k];return`<div class="trk"><i style="--k:${q.wear||q.days<SOON?C.amber:C.teal};width:${s.since/s.every*100}%"></i></div>`};
  const note=`<p class="fine"><small>Made-up service data${rec&&!rec.made?', not from your file':''}.</small></p>`,many=inside(sel).length>1;let h=`<h2>${many&&sel=='all'?'Maintenance':PARTS[sel].n}</h2>`;
  if(many)h+=`<p>${sel=='all'?'What comes next':'Its parts, the most urgent first'}. Choose a part to see its hours.</p><div class="jobs">${plan(inside(sel)).slice(0,6).map(q=>`<button data-k="${q.k}"><span>${PARTS[q.k].n}<small>${q.wear?.now?'Check now':q.wear?'Check at the next stop':SERVICE[q.k].next}</small></span><b>${q.wear?.now?'now':q.wear?'soon':inDays(q.days)}</b>${bar(q)}</button>`).join('')}</div>`;
- else{const s=SERVICE[sel],[q]=plan([sel]);h+=(q.wear?`<p class="warn${q.wear.now?' now':''}">${q.wear.text}</p>`:'')+`<p>${s.next}.</p>`+row('Running hours',fmt(s.h)+' h')+row('Last service',date(-s.since/RUN))+row('Work done',s.did)+row('Next inspection',date(q.days))
-  +`<div class="hours">${bar(q)}<div class="axis"><small>${fmt(s.since)} h since service</small><small>due at ${fmt(s.every)} h</small></div></div><p class="est">${fmt(hoursLeft(sel))} running hours left, about ${inDays(q.days)}. ${s.stop?`The ${s.stop=='gt'?'gas':'steam'} turbine must stand still for ${s.days} days.`:'The plant can run on during the work.'}</p>`}
+ else{const s=SERVICE[sel],[q]=plan([sel]);h+=(q.wear?`<p class="warn${q.wear.now?' now':''}">${q.wear.text}</p>`:'')+`<p>${s.next}.</p>`+row('Running hours',fmt(s.h)+' h')+row('Last service',date(-s.since/RUN))+row('Work done',s.did)+(sel=='com'&&(!rec||rec.made)?row('Last wash',date(-washedAgo())):'')+row('Next inspection',date(q.days))
+  +`<div class="hours">${bar(q)}<div class="axis"><small>${fmt(s.since)} h since service</small><small>due at ${fmt(s.every)} h</small></div></div><p class="est">${fmt(hoursLeft(sel))} running hours left, about ${inDays(q.days)}. ${s.stop?`The ${s.stop=='gt'?'gas':'steam'} turbine must stand still for ${s.days} days.`:'The plant can run on during the work.'}</p>`+(sel=='com'?washButton:'')}
  h+=note;if(h!=jobsNow||!$('part').querySelector('.fine')){jobsNow=h;$('part').innerHTML=h}}
-function showService(v){serviceOn=v;if(v){costOn=false;if(tour>=0)tour=-1}ui();if(v&&matchMedia('(max-width:1079px)').matches)$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
+function showService(v){serviceOn=v;if(v){costOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
 function panels(){
- const p=PARTS[sel],h=heat(),part=$('part'),mode=sel+(duo?' two':'')+(serviceOn?' service':S.drill?' drill':film?' '+film.k+(toGrid()<0):' '+lossHere());if(built!=mode){built=mode;serviceOn||build()}if(costOn)costPanel();
+ const p=PARTS[sel],h=heat(),part=$('part'),mode=sel+(duo?' two':'')+(serviceOn?' service':S.drill?' drill':film?' '+film.k+(toGrid()<0):' '+lossHere());if(built!=mode){built=mode;serviceOn||build()}if(costOn)costPanel();if(washOn)washPanel();
  if(serviceOn)servicePanel();else{beside(part);if(!S.drill&&!film&&lossHere())lossCurve(S.slow.k)}
  if(duo)bothPanel();
  if(S.drill&&ACTS[sel]){part.querySelector('.act').disabled=drill.phase=='done';setText(part.querySelector('.told'),drill.note?.k==sel?drill.note.text:'')}
@@ -198,7 +200,7 @@ function panels(){
   part.querySelectorAll('.stack i').forEach((e,i)=>e.style.width=`calc(${v[i].toFixed(1)}% - 2px)`);part.querySelectorAll('.key b').forEach((e,i)=>setText(e,none?'No data':v[i].toFixed(1)+'%'))}
  else if(PATH.includes(sel)){const v=[comp(),fire(),exh(),stackT()];part.querySelectorAll('.temps div').forEach((e,i)=>{setText(e.children[0],fmt(v[i]));e.children[1].style.height=Math.max(2,v[i]/1400*56)+'px'})}
  if(CURVE[sel]&&!serviceOn&&!film&&!duo)curve(CURVE[sel]);
- setText($('most'),rec||S.air==15?'rated 432 MW':`up to ${fmt(most())} MW at ${Math.round(S.air)} °C`);
+ setText($('most'),rec&&!rec.made&&!S.no.has('air')?`air ${fmt(S.air)} °C`:S.no.has('air')||Math.round(S.air)==15?'rated 432 MW':`up to ${fmt(most())} MW at ${fmt(S.air)} °C`);
  setText($('mw'),rd('mw st','')?'–':fmt(total()));
  const y=v=>(83.5-v/TOP*84).toFixed(1),L=f=>hist.map((v,i)=>`${i*4.5} ${y(f(v))}`),a=L(v=>v[0]),b=L(v=>v[0]+v[1]),tr=$('trend').children;
  tr[1].setAttribute('d',`M0 84L${a.join('L')}L270 84Z`);tr[2].setAttribute('d',`M${a.join('L')}L${[...b].reverse().join('L')}Z`);tr[3].setAttribute('d','M'+a.join('L'));tr[4].setAttribute('d','M'+b.join('L'));
@@ -209,7 +211,7 @@ function panels(){
  const A=serviceOn?dueStates():states();
  for(const e of $('tabs').children){const [v,k]=A[e.dataset.k];setText(e.lastChild,v);e.firstChild.style.setProperty('--k',k)}
  if(film){stepMarks();if(film.k!='start')morePanel()}
- const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn);q.dataset.f=n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':n[5]||$(n[3]).textContent)}
+ const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn||n[3]=='wash'&&washOn);q.dataset.f=k?'':n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':n[3]=='wash'?'Best day to wash':n[5]||$(n[3]).textContent)}
  safeTop=n?al.offsetTop+al.offsetHeight+4:46;
  $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');
  $('odo').innerHTML=[...S.mwh.toFixed(1).padStart(6,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');

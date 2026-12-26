@@ -10,7 +10,7 @@ const SERVICE={
  yard:{h:41900,since:3100,every:8800,did:'Oil tested',next:'Test the transformer oil',stop:'',days:0},
  water:{h:41900,since:2600,every:4400,did:'Filters cleaned',next:'Clean the water filters',stop:'',days:0},
  ctl:{h:41900,since:1300,every:4400,did:'Batteries tested',next:'Test the batteries',stop:'',days:0},
- com:{h:41280,since:2150,every:4000,did:'Blades washed',next:'Wash and check the blades',stop:'gt',days:2},
+ com:{h:41280,since:2150,every:4000,did:'Blades checked',next:'Check the blades',stop:'gt',days:2},
  bur:{h:41280,since:5900,every:8000,did:'Burners changed',next:'Check the burners and the lining',stop:'gt',days:7},
  tur:{h:41280,since:16600,every:24000,did:'First two blade rows changed',next:'Check all four blade rows',stop:'gt',days:24},
  gen:{h:41280,since:9400,every:16000,did:'Windings tested',next:'Test the windings',stop:'gt',days:8},
@@ -24,7 +24,7 @@ function wear(k){
   if(S.mode=='fault'||S.hot)return S.alarm||S.hot?{now:true,text:'It is above its alarm limit. Stop and check it.'}:{text:'Its oil flow is falling. Check the oil pump.'};
   if(S.brgDue)return{text:'It has tripped the gas turbine. Check it at the next stop, do not wait for the date.'};
   if(S.early.vib||S.early.temp)return{text:'Its readings are rising. Check it at the next stop, do not wait for the date.'}}
- if(S.slow&&LOSS[S.slow.k][3]==k)return{text:`${lossText(S.slow)}. ${k=='com'?'Wash':'Check'} it at the next stop, do not wait for the date.`};
+ if(S.slow&&LOSS[S.slow.k][3]==k)return{text:`${lossText(S.slow)}. ${k=='com'?'Best day to wash shows when a wash pays.':'Check it at the next stop, do not wait for the date.'}`};
  if(k=='cool'&&!S.no.has('vac')){
   if(S.sm=='fault'||S.sm=='trip'&&S.pumpDue)return{now:true,text:'The condenser gets too little cooling. Check the pumps now.'};
   if(S.pumpDue)return{text:'The cooling has failed before. Check the pumps soon, do not wait for the date.'}}}

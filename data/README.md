@@ -20,6 +20,8 @@ A CSV file with the column names in the first line and one line per time. `examp
 | `cooling_flow_pct` | cooling water flow | % of normal | |
 | `condenser_mbar` | condenser pressure | mbar, absolute | |
 | `load_setpoint_pct` | load set point of the gas turbine | % | |
+| `air_temp_c` | temperature of the outside air | °C, can be below zero | |
+| `note` | shift note at this time, see below. `comment` and `remark` work too | text | |
 
 - Capitals, spaces and units in brackets do not matter: `GT MW [MW]` is read as `gt_mw`. Other columns are ignored and listed on the page.
 - Commas, semicolons or tabs between the columns. With semicolons, a comma inside a number is a decimal comma. Lines that start with `#` are ignored.
@@ -43,15 +45,32 @@ Next to a reading stands what it should be at this load. When it stays off for h
 - Only readings before the time shown count, so a recording shows what would have been known then.
 - For the example days the page knows how a clean plant of this kind behaves and uses that.
 - Normal is up to 2% more gas, 4% less steam or steam turbine output, 12 mbar more condenser pressure, 1.2 mm/s more vibration and 6 °C more bearing temperature. These are round examples (`NORMS` in `js/expected.js`).
-- The likely cause is a guess from one reading. Weather is not in the file: a hot day also takes output and raises the condenser pressure.
+- With `air_temp_c` the expected values follow the weather: warm air takes output and efficiency and raises the condenser pressure. How much is an estimate from the plant of this page (`atAir()` in `js/expected.js`), so the normal range grows with the distance to the temperature at which a value was learned, by half at 20 °C. While the sensor is silent there is no expected value for gas, steam, output and condenser pressure.
+- Without `air_temp_c` a hot day can look like a loss, and the page says so.
+- The likely cause is a guess from one reading.
 - What it costs a day counts the extra gas and the power that is not made, at the prices under **Cost of a fault**.
 
 ## Two days compared
 
 - Choose two files, or open one and press **Compare two days** to add the second. The earlier one stands on the left. Files with dates are laid over each other by the time of day, others from their start.
 - Better or worse is measured at the same output: both days are averaged for every 5% of output, only from steady running without an alarm, and compared where both have been. If they never ran at the same output, only the totals are shown.
+- When both files have `air_temp_c`, all readings are first changed to what they would be at 15 °C.
 - A difference counts from 0.4 points of plant efficiency, 0.5 points of gas turbine efficiency, 5 mbar, 0.4 mm/s or 3 °C (`SAME` in `js/compare.js`). Smaller ones are called "same".
 - Both files need `fuel_kg_s` to compare the efficiency. Times without readings are not counted in the totals.
+
+## Best day to wash
+
+- A day costs on average: price of a wash / days between two washes + half of what the dirt costs on the last day. The page looks for the number of days at which this is lowest. It takes the dirt to come evenly.
+- Price of a wash: what the plant does not sell while it stands still, less the gas it does not burn, plus work and cleaner. Dirt: the extra gas and the power that is not made. Both are averages of the last 24 hours, so the result does not jump with the load.
+- For an opened file the growth is measured: a line through the extra gas since the last wash, in steps of 6 hours, only from readings before the time shown. It needs three days and a clear rise. A sudden fall that lasts counts as a wash.
+- 12 hours of standstill and the price of the work are examples (`WASH` in `js/wash.js`). The start of the plant and the wear from it are not in it.
+
+## Shift notes
+
+- A file of notes has the columns `time` and `note` and no output. **Save notes** writes one, with the times as in the recording. **Open notes** or **Open file** reads it for the recording that is open, or choose the recording and its notes at once.
+- Notes outside the time of the recording are left out, and the page says how many. A note that is there already is not added twice.
+- Notes from a `note` column of the recording are shown but cannot be changed on the page. The same text in several lines one after the other is one note.
+- A note has up to 200 characters. In the file, a text that begins like a formula gets a `'` in front, so that a spreadsheet does not run it.
 
 ## Early warning
 
@@ -79,4 +98,4 @@ The button **Cost of a fault** shows what a fault costs: the sales that were los
 Both are made up by `node data/make-example.js`. They are not from a real plant.
 
 - `example-day.csv`, 14 March: a cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.
-- `example-later.csv`, 28 March: pump and bearing are repaired and nothing fails. But the compressor has become dirty, so the gas turbine burns about 3% more gas.
+- `example-later.csv`, 28 March: pump and bearing are repaired and nothing fails. It is about 10 °C warmer. But the compressor has become dirty since the wash on 13 March, so the gas turbine burns about 3% more gas.

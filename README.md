@@ -14,12 +14,27 @@ Next to each reading stands what it should be at this load. A reading that is of
 
 - Try it: **Dirty compressor** lets the compressor of the simulation get dirty. No limit is near, but the gas turbine makes almost 7% less. In a real plant this takes weeks, here half a minute. **Wash compressor** cleans it.
 - In the simulation and the example days, expected means a clean plant. For your own file it means what the plant did in its first hour at the same load in that file.
+- A hot day also takes output and raises the condenser pressure. When your file has a column with the air temperature, the page takes that into account, so a hot day does not look like a loss.
+
+## Best day to wash
+
+Dirt on the compressor blades costs a little more every day. A wash costs money once, because the plant stands still for it. Choose **Compressor** and press **Best day to wash**: the page shows the day on which both together cost least, the days around it that cost almost the same, and what washing today or a month later would cost.
+
+- Try it with the second example day, or with **Dirty compressor** in the simulation.
+- You can change the last wash, the hours the plant stands still and the price of the work. The first numbers are examples. Prices of power and gas come from **Cost of a fault**.
+- For your own file the page measures how fast the dirt comes. It needs at least three days, and it sees earlier washes by itself.
+
+## Shift notes
+
+With a recording open, **Add note** writes a note at the time shown, such as "Oil filter changed". It appears as a white dot on the timeline and among the events, and **Next event** stops there. Press a note in the events to change or delete it.
+
+The notes stay in your browser. **Save notes** writes them to a file, which a spreadsheet can open too, and **Open notes** reads such a file. Notes are not in a link.
 
 ## Two days compared
 
-**Compare two days** puts two recordings side by side, for example before and after a repair. It starts with two made-up days: on the first a pump and a bearing fail, on the second both are repaired but the compressor is dirty. **Open your own two files** compares yours. Or choose two files at once under **Open file**.
+**Compare two days** puts two recordings side by side, for example before and after a repair. It starts with two made-up days: on the first a pump and a bearing fail, on the second both are repaired and it is warmer, but the compressor is dirty. **Open your own two files** compares yours. Or choose two files at once under **Open file**.
 
-The page says what is better and what is worse at the same output, because a day with less demand would look worse otherwise. Below are charts with both days and a table. Click an area to see its readings on both days at the same time.
+The page says what is better and what is worse at the same output, because a day with less demand would look worse otherwise. When both files hold the air temperature, a hot day does not look worse either. Below are charts with both days and a table. Click an area to see its readings on both days at the same time.
 
 ## Fast motion
 
@@ -41,7 +56,7 @@ The light follows the clock on the page: your own time in the simulation, the re
 
 ## Link to a view
 
-**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, two example days compared, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
+**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, two example days compared, the area, the camera, the cost with your prices and hours, the best day to wash, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
 
     https://ace001-afk.github.io/power-plant-twin/#day=example&time=23:00&area=brg&cost=1
 

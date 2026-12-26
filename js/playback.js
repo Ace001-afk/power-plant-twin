@@ -2,13 +2,13 @@
 const SPEEDS=[1,10,60,600,3600];
 let playing=false,speed=600,shown='',told=-1;
 $('speed').innerHTML=SPEEDS.map(v=>`<option value="${v}">${v>1?fmt(v)+'×':'Real time'}</option>`).join('');
-const rated=()=>clamp(S.mw/288,0,1);
+const rated=()=>clamp(S.mw/cap(),0,1);
 /* all readings at time x. A sensor that is not in the file gets a normal value for the 3D view only, the panels then say No data */
 function fill(from,x){
  const r={},i=find(from.t,x);S.no.clear();
  for(const [k] of Object.values(COLUMNS)){const c=from.ch[k];if(!c){S.no.add(k);continue}const q=valueAt(c,x);r[k]=q.v;if(!q.ok)S.no.add(k)}
- S.mw=r.mw;S.st=r.st;S.rpm=r.rpm??(on()?3000:0);S.srpm=r.srpm??(S.st>1?3000:0);S.vib=r.vib??2.1*S.rpm/3000;S.temp=r.temp??78;S.oil=r.oil??100;S.cw=r.cw??100;S.vac=r.vac??45;S.load=r.load??rated();
- S.fuel=r.fuel??null;S.air=15;for(const k of ['bar','level','trafo'])S.no.add(k); // no columns for these
+ S.air=r.air<=60?r.air:15;if(!(r.air<=60))S.no.add('air');S.mw=r.mw;S.st=r.st;S.rpm=r.rpm??(on()?3000:0);S.srpm=r.srpm??(S.st>1?3000:0);S.vib=r.vib??2.1*S.rpm/3000;S.temp=r.temp??78;S.oil=r.oil??100;S.cw=r.cw??100;S.vac=r.vac??45;S.load=r.load??rated();
+ S.fuel=r.fuel??null;for(const k of ['bar','level','trafo'])S.no.add(k); // no columns for these
  S.q=r.q??heat()*(1-eff()-.115);
  S.mode=from.gt[i];S.sm=from.st[i];S.hot=from.hot[i];S.alarm=S.mode=='fault';S.alarm2=S.sm=='fault';S.gap=S.no.has('mw')&&S.no.has('st');return i}
 /* the page shows time x of the recording */
@@ -20,19 +20,21 @@ function setTime(x){
  {const j=Math.min(i+1,rec.t.length-1),d=rec.t[j]-rec.t[i];S.mwh=lerp(rec.mwh[i],rec.mwh[j],d?(recT-rec.t[i])/d:0)}
  // output chart: the last 6 hours, or the time since the recording started
  histT=Math.max(rec.t0,recT-21600);hist.forEach((h,n)=>{const at=lerp(histT,recT,n/60);h[0]=valueAt(rec.ch.mw,at).v;h[1]=valueAt(rec.ch.st,at).v});
- const n=rec.events.filter(e=>e.t<=recT).length;if(n!=told){told=n;$('log').replaceChildren();for(const e of rec.events.slice(Math.max(0,n-20),n))log(e.text,e.k,clock(e.t))}
+ const n=rec.events.filter(e=>e.t<=recT).length;if(n!=told){told=n;$('log').replaceChildren();for(const e of rec.events.slice(Math.max(0,n-20),n))log(e.text,e.k,clock(e.t),e.note)}
  const key=[S.mode,S.sm,S.hot,S.gap,soonest()?.[0],S.slow?.k].join();if(key!=shown){shown=key;ui()}
  timeline()}
-/* the next warning, alarm, trip, stop or start, shown from a few seconds before it happens */
+/* the next warning, alarm, trip, stop, start or note, shown from a few seconds before it happens */
 const lead=()=>Math.min(3600,speed*3),nextEvent=()=>rec.events.find(e=>e.k&&e.t-lead()>recT+1e-3);
 function timeline(){
  if(document.activeElement!=$('seek')||playing)$('seek').value=recT-(rec?rec.t0:0);$('seek').setAttribute('aria-valuetext',rec?`${clock()} ${day(recT)}`:`${clock()}, ${film.steps[film.n].n}`);
- const [b,s]=$('when').children;setText(b,clock());setText(s,rec?day(recT)||'since the start':film.since);$('next').disabled=rec?!nextEvent():filmDone()}
+ const [b,s]=$('when').children;setText(b,clock());setText(s,rec?day(recT)||'since the start':film.since);$('next').disabled=rec?!nextEvent():filmDone();if(noting&&rec)noteLabel()}
 function setPlaying(v){playing=v;$('run').setAttribute('aria-label',v?'Pause':'Play');$('run').innerHTML=`<svg viewBox="0 0 24 24"><path d="${v?'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z':'M8 5l11 7-11 7z'}"/></svg>`}
 function replay(dt){S.t+=dt;if(!playing)return;setTime(recT+dt*speed);if(recT>=rec.t1){setPlaying(false);panels()}}
 
 /* ---------- choosing the source ---------- */
 const about=(lines,bad)=>{const p=$('about');p.classList.toggle('bad',!!bad);p.replaceChildren(...lines.map(l=>{const s=document.createElement('span');s.append(...[l].flat());return s}))};
+/* one more line there, in place of the one that was added before */
+const aboutMore=t=>{const p=$('about');p.querySelector('.more')?.remove();const s=document.createElement('span');s.className='more';s.textContent=t;p.append(s)};
 /* ---------- films (js/films.js) use the same play bar, recT is the time since the film began ---------- */
 function filmTo(x){
  recT=clamp(x,0,film.end*60);const m=recT/60,n=stepAt(m),old=film.steps[film.n],s=film.steps[n];Object.assign(S,film.at(m),{mwh:minute(film.made,m)});
@@ -45,7 +47,7 @@ function filmTo(x){
 const offXray=()=>{if(film&&film.had>=0){xrT=film.had;film.had=-1}};
 /* k: which film, x: seconds since it began */
 function showFilm(k,x=0,run=true){
- useSource(null);costOn=serviceOn=false;histT=0;makeFilm(k);const {end,steps,mw,st}=film;$('seek').max=end*60;$('seek').step=60;stepList();moreBox();
+ useSource(null);costOn=serviceOn=washOn=false;histT=0;makeFilm(k);const {end,steps,mw,st}=film;$('seek').max=end*60;$('seek').step=60;stepList();moreBox();
  const px=x=>(x/end*1000).toFixed(1),pts=mw.map((v,x)=>`${px(x)} ${(39-(v+st[x])/TOP*36).toFixed(1)}`).join('L');
  $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+steps.slice(1).map(s=>`<path d="M${px(s.at)} 0V40" stroke="${C.blue}" stroke-width="1" vector-effect="non-scaling-stroke"/>`).join('');
  setText($('energy'),'Energy made, MWh');setText($('next'),k=='day'?'Next part':'Next step');$('play').classList.add('steps');
@@ -59,7 +61,7 @@ const template=(f=EXAMPLES.example,t='Get the example file')=>{const a=document.
 const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
 /* what differs between a simulation and a recording on the page. r: the recording or null, made: it is a made-up example, two: both days when they are compared (js/compare-panel.js) */
 function useSource(r,made,two=null){
- endDrill();offXray();film=null;duo=two;S.boot=S.dirty=false;S.dirt=S.foul=0;S.slow=null;rec=r;look=-1;told=-1;shown='';S.no.clear();
+ endNote();endDrill();offXray();film=null;if(r)loadNotes(r);duo=two;S.boot=S.dirty=false;S.dirt=S.foul=0;S.slow=null;washes.ago=null;rec=r;look=-1;told=-1;shown='';S.no.clear();
  for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(two?'two':r?made?'example':'file':'sim'));
  setText($('next'),'Next event');$('play').classList.remove('steps');
  setText($('kind'),r?made?'Example data':'Recorded data':'Simulated data');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
@@ -67,11 +69,11 @@ function useSource(r,made,two=null){
  if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
   const top=Math.max(450,...Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v})),pts=Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return`${i*2.5} ${(39-(valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v)/top*36).toFixed(1)}`}).join('L');
   $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+r.events.filter(e=>'wars'.includes(e.k||'-')).map(e=>`<path d="M${((e.t-r.t0)/long*1000).toFixed(1)} 0V40" stroke="${e.k=='r'?C.red:C.amber}" stroke-width="2"${'ws'.includes(e.k)?' stroke-dasharray="4 3"':''} vector-effect="non-scaling-stroke"/>`).join('');
-  const time=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
-  about(two?made?['Two made-up days. On the first a pump and a bearing fail. On the second both are repaired, but the compressor is dirty.',[template(),' and ',template(EXAMPLES.later,'the second day'),'.']]:[...two.days.map(q=>`${q.name}: ${two.names[two.days.indexOf(q)]}.`),...new Set(two.days.flatMap(q=>q.notes))]
-   :made?[r.name==EXAMPLES.later?'Made up, not from a real plant. Nothing fails, but the compressor is dirty, so the gas turbine burns more gas than expected.':'Made up, not from a real plant. A cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.',[template(r.name),' as a pattern.']]:[`${r.name}: ${time}`,...r.notes]);
+  noteDots();const time=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
+  about(two?made?['Two made-up days. On the first a pump and a bearing fail. On the second both are repaired and it is warmer, but the compressor is dirty.',[template(),' and ',template(EXAMPLES.later,'the second day'),'.']]:[...two.days.map(q=>`${q.name}: ${two.names[two.days.indexOf(q)]}.`),...new Set(two.days.flatMap(q=>q.notes))]
+   :made?[r.name==EXAMPLES.later?'Made up, not from a real plant. A warm day on which nothing fails. But the compressor is dirty, so the gas turbine burns more gas than expected.':'Made up, not from a real plant. A cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.',[template(r.name),' as a pattern.']]:[`${r.name}: ${time}`,...r.notes]);
   setPlaying(true);setTime(r.t0)}
- else{clearTrail();clearDrift();Object.assign(S,NORMAL,{no:S.no,early:{},t:S.t,load:$('load').value/100,air:+$('air').value,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});S.vac=vac0();flat();playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
+ else{noteButtons();clearTrail();clearDrift();Object.assign(S,NORMAL,{no:S.no,early:{},t:S.t,load:$('load').value/100,air:+$('air').value,mwh:(new Date().getHours()+new Date().getMinutes()/60)*395});S.vac=vac0();flat();playing=false;$('log').replaceChildren();log('Plant running normally','g');intro()}
  ui()}
 const oops=(e,made)=>{if(!e.plain)console.error(e);const t=e.plain?e.message:made?'The example file could not be loaded. Check the connection and try again.':'This file could not be read.';about([t,...made?[]:[[template(),' to see the columns.']]],true);if(duo){duo.oops=t;panels()}};
 async function openText(get,name,made){try{const text=await get();useSource(readRecording(text,name,made),made)}catch(e){oops(e,made)}}
@@ -82,9 +84,10 @@ const example=(k='example')=>openText(()=>load(EXAMPLES[k]),EXAMPLES[k],true);
 /* own files: one is shown, two are compared. into: what one file is for. 'add' puts it beside the recording that is open, 0 or 1 takes the place of that day, 'pair' waits for a second one */
 let into='';const pickFile=v=>{into=v;$('file').click()};
 async function openFiles(files,into){
- try{if(files.length>2)fail('Choose one file, or two to compare them.');const list=[];for(const f of files)list.push(readRecording(await fileText(f),f.name));
-  if(list[1])showTwo(...list);else if(into==='add'&&rec&&!rec.made)showTwo(rec,list[0],list[0]);else if(duo&&!rec.made&&typeof into=='number')showTwo(duo.days[1-into],list[0],list[0]);
-  else{useSource(list[0]);if(into==='pair')about(['This is the first day. Press Compare two days again to open the second one.',...list[0].notes])}}
+ try{const list=[],notes=[];if(files.length>9)fail('Choose one recording, or two to compare them.');for(const f of files){const text=await fileText(f),table=readTable(text);if(isNotes(table))notes.push({name:f.name,table});else if(list.length>1)fail('Choose one recording, or two to compare them.');else list.push(readRecording(text,f.name,false,table))}
+  if(!list[0]);else if(list[1])showTwo(...list);else if(into==='add'&&rec&&!rec.made)showTwo(rec,list[0],list[0]);else if(duo&&!rec.made&&typeof into=='number')showTwo(duo.days[1-into],list[0],list[0]);
+  else{useSource(list[0]);if(into==='pair')about(['This is the first day. Press Compare two days again to open the second one.',...list[0].notes])}
+  if(notes[0])openNotes(notes)}
  catch(e){oops(e)}}
 document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
  if(k=='sim'){if(rec||film)useSource(null);else intro()}

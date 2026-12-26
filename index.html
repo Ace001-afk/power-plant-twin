@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Power plant twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, compare every reading with the expected one, put two recorded days side by side, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, compare every reading with the expected one, find the best day to wash the compressor, put two recorded days side by side, add shift notes to a recording, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -37,11 +37,13 @@
 </div>
 <div id="ctl">
 <div id="sub" class="tabs"></div>
+<form id="noteform" hidden><label><b></b><input id="notetext" type="text" maxlength="200" autocomplete="off" enterkeyhint="done" placeholder="Oil filter changed"></label><button>Save note</button><button type="button" id="dropnote">Delete</button><button type="button" id="leavenote">Cancel</button></form>
 <div id="play" hidden>
 <button id="run" aria-label="Play"><svg viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></svg></button>
 <div id="line"><svg viewBox="0 0 1000 40" preserveAspectRatio="none" aria-hidden="true"></svg><input id="seek" type="range" min="0" aria-label="Time shown"></div>
 <div id="when"><b></b><small></small></div>
 <button id="next">Next event</button>
+<button id="addnote" aria-label="Add note" aria-expanded="false" aria-controls="noteform"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19h4L19 9l-4-4L5 15zM13 7l4 4"/></svg><span>Add note</span></button>
 <label><span>Speed</span><select id="speed"></select></label>
 </div>
 <div id="films" hidden></div>
@@ -71,10 +73,20 @@
 <div id="plan"><div class="row sum"><label>Planned stop <input id="stop" type="number" min="0" max="8760" step="any" inputmode="decimal"> h</label><b></b></div><div class="trk"><i style="--k:var(--teal)"></i></div><p class="est"></p></div>
 <div id="prices"><label><small>Currency</small><select id="cur"></select></label><label><small>Power, per MWh</small><input id="pp" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label><label><small>Gas, per MWh</small><input id="pg" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label></div>
 <p><small id="terms"></small></p></section>
+<section class="p" id="cleaning" hidden><h2>Best day to wash</h2><p id="washsay"></p>
+<div id="washplan"><div class="row sum"><span>Best day</span><b></b></div><p class="est"></p>
+<h3></h3><div class="fore"><svg viewBox="0 0 270 90" preserveAspectRatio="none" role="img" aria-label="Cost of a day by the days between two washes: dirt, wash and both together"><path class="dirt"/><path class="water"/><path class="lt"/><path class="curve"/><path class="peek"/></svg><small></small><i></i></div><div class="axis"><small>0</small><small></small></div>
+<h3></h3><div class="key" style="--k:var(--amber)"><i></i><span>Dirt</span><b></b></div><div class="key" style="--k:var(--blue)"><i></i><span>Wash</span><b></b></div><div class="key all"><i></i><span>Together</span><b></b></div>
+<div class="row"><span></span><b></b></div><div class="row"><span></span><b></b></div></div>
+<label class="row" id="wagol"><span>Last wash</span><b><input id="wago" type="number" min="0" max="3650" step="1" inputmode="numeric"> days ago</b></label>
+<label class="row"><span>Plant stands still</span><b><input id="whours" type="number" min="0" max="1000" step="any" inputmode="decimal"> h</b></label>
+<label class="row"><span>Work and cleaner</span><b><span id="wcur"></span> <input id="wcrew" type="number" min="0" max="1e9" step="any" inputmode="decimal"></b></label>
+<div class="row sum" id="washsum"><span>One wash costs</span><b></b></div>
+<p><small id="washterms"></small></p><button class="own" id="washback">Back to the compressor</button></section>
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
 <div id="try"><p><small>Try a fault and watch what happens</small></p>
 <div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button><button id="fault3" class="f slow">Dirty compressor</button></div></div></section>
-<section class="p" id="events"><h2>Events</h2><ul id="log" role="log" aria-label="Events" tabindex="0"></ul>
+<section class="p" id="events"><div class="row"><h2>Events</h2><span id="keep" hidden><button id="savenotes">Save notes</button><button id="opennotes">Open notes</button></span></div><ul id="log" role="log" aria-label="Events" tabindex="0"></ul>
 <p><small id="foot">All readings are simulated. Limits are examples and the layout is simplified.</small></p></section>
 </div>
 </div>
@@ -87,7 +99,9 @@
 <script src="js/compare.js"></script>
 <script src="js/cost.js"></script>
 <script src="js/recording.js"></script>
+<script src="js/notes.js"></script>
 <script src="js/service.js"></script>
+<script src="js/wash.js"></script>
 <script src="js/training.js"></script>
 <script src="js/startup.js"></script>
 <script src="js/shutdown.js"></script>
@@ -95,8 +109,10 @@
 <script src="js/films.js"></script>
 <script src="js/panels.js"></script>
 <script src="js/film-panels.js"></script>
+<script src="js/wash-panel.js"></script>
 <script src="js/models.js"></script>
 <script src="js/scene.js"></script>
+<script src="js/notes-panel.js"></script>
 <script src="js/playback.js"></script>
 <script src="js/compare-panel.js"></script>
 <script src="js/link.js"></script>
