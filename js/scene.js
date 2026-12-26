@@ -1,5 +1,5 @@
 /* ---------- 3D ---------- */
-let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{};
+let go=()=>{},view=()=>{},zoom=()=>{},camView=()=>{},fitView=()=>{};
 function pick(k,keep){if(!keep)tour=-1;sel=k;view(k);ui()}
 const buildScene=()=>{
 const T=THREE,cv=$('c'),R=new T.WebGLRenderer({canvas:cv,antialias:true,alpha:true});
@@ -443,11 +443,12 @@ view=k=>{const [t,r,th,ph]=PARTS[k].v;want.t.set(...t);want.r=r;want.th=th;want.
 const lit3={gt:[0,0,20,1.6],st:[0,-26,20,1.6],hrsg:[28,0,30,3],cool:[37,-55,36,3.4],yard:[-41,-13,27,3],gas:[27,29,15,1.5],water:[62,-6,22,2.2],ctl:[-6,28,20,1.6],site:[6,-18,88,5]}; // x, z, half width, light distance
 const sunAt=new T.Vector3(9,20,13);let aimed=1;const turnSun=()=>{key.position.copy(key.target.position).addScaledVector(sunAt,aimed);R.shadowMap.needsUpdate=true};
 let ks='';const aim=()=>{const n=lit3[area()]?area():'site';if(n==ks)return;ks=n;const c=key.shadow.camera,[x,z,w,f]=lit3[n];key.target.position.set(x,0,z);aimed=f;turnSun();c.left=c.bottom=-w;c.right=c.top=w;c.updateProjectionMatrix();key.shadow.normalBias=n=='site'?.25:.04;R.shadowMap.needsUpdate=true};
-let side=0; // width covered by the columns at each side
-const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;const usable=(W-side*2)/H;
- if(wide)cam.setViewOffset(W,H,0,30,W,H);else cam.clearViewOffset(); // lift the plant above the control bar
+let side=0,sideR=0; // width covered by the columns, left and right
+const size=()=>{W=cv.clientWidth;H=cv.clientHeight;if(!W||!H)return;R.setSize(W,H,false);cam.aspect=W/H;const wide=innerWidth>=1080;side=wide?$('L').offsetWidth+16:0;sideR=wide?$('R').offsetWidth+16:0;const usable=(W-side-sideR)/H;
+ if(wide)cam.setViewOffset(W,H,(sideR-side)/2,30,W,H);else cam.clearViewOffset(); // the plant stands between the columns and above the control bar
  fit=Math.max(1,(innerWidth<760?1.3:1.62)/usable);cam.updateProjectionMatrix()};
 const roStage=new ResizeObserver(size);roStage.observe(cv);size();
+fitView=()=>{if(innerWidth>=1080&&sideR!=$('R').offsetWidth+16)size()}; // the right column is wider while two days are compared
 zoom=f=>{auto=false;want.r=clamp(want.r*f,5,170)};
 /* camera for a link: gives x, z, distance, turn, tilt when it was moved away from the view of the area, or moves it there */
 camView=v=>{if(v){auto=false;const [x,z,r,th,ph]=v;want.t.x=clamp(x,-90,90);want.t.z=clamp(z,-80,45);want.r=clamp(r,5,170);want.th=th%6.2832;want.ph=clamp(ph,.35,1.48);return}
@@ -515,9 +516,9 @@ go=dt=>{
  R.render(sc,cam);
  // labels: hidden behind the columns and the control bar, kept inside the view, lifted when they would cover each other
  const put=[];
- for(const b of pins){if(b.hidden)continue;const P=PARTS[b.dataset.k],p=P.p,lift=P.u&&(p[0]>-.5||p[0]<-4)?op*3.1:0;v3.set(p[0],p[1]+lift,p[2]).project(cam);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,off=v3.z>1||x<side+6||x>W-side-6||y<safeTop||side>0&&y>H-safeEnd;b.classList.toggle('off',off);if(!off)put.push([b,x,y,b.w])}
+ for(const b of pins){if(b.hidden)continue;const P=PARTS[b.dataset.k],p=P.p,lift=P.u&&(p[0]>-.5||p[0]<-4)?op*3.1:0;v3.set(p[0],p[1]+lift,p[2]).project(cam);const x=(v3.x*.5+.5)*W,y=(-v3.y*.5+.5)*H,off=v3.z>1||x<side+6||x>W-sideR-6||y<safeTop||side>0&&y>H-safeEnd;b.classList.toggle('off',off);if(!off)put.push([b,x,y,b.w])}
  put.sort((a,b)=>b[2]-a[2]);const done=[];
  for(const [b,x,y,w] of put){b.style.transform=`translate(${x}px,${y}px)`;if(!w)continue;
-  const X=clamp(x,side+w/2+6,W-side-w/2-6);let l=0;while(l<5&&done.some(d=>Math.abs(d[0]-X)<(d[2]+w)/2+5&&Math.abs(d[1]-y+l*31)<31))l++;done.push([X,y-l*31,w]);
+  const X=clamp(x,side+w/2+6,W-sideR-w/2-6);let l=0;while(l<5&&done.some(d=>Math.abs(d[0]-X)<(d[2]+w)/2+5&&Math.abs(d[1]-y+l*31)<31))l++;done.push([X,y-l*31,w]);
   b.classList.toggle('dn',y-l*31-64<safeTop);const c=(X-x|0)+'px',v=l*31+'px';if(b.cx!=c)b.style.setProperty('--x',b.cx=c);if(b.cl!=v)b.style.setProperty('--l',b.cl=v)}
 }};

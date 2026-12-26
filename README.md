@@ -6,7 +6,20 @@ A 3D digital twin demo of a combined cycle gas power plant that runs in the brow
 
 Then open http://localhost:5173. It needs internet access for Three.js and the font.
 
-The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
+The readings are simulated. The page can also play back a recording: a made-up example day or your own CSV file, or compare two of them. The columns are explained in `data/README.md`. An early warning says when a rising reading is expected to reach its limit. The cost of a fault shows the lost power in money, with prices you can change.
+
+## Expected and actual
+
+Next to each reading stands what it should be at this load. A reading that is off by more than normal turns amber, and when it stays off for half an hour the page says so, names a likely cause and what it costs a day. A slow loss shows up this way long before an alarm.
+
+- Try it: **Dirty compressor** lets the compressor of the simulation get dirty. No limit is near, but the gas turbine makes almost 7% less. In a real plant this takes weeks, here half a minute. **Wash compressor** cleans it.
+- In the simulation and the example days, expected means a clean plant. For your own file it means what the plant did in its first hour at the same load in that file.
+
+## Two days compared
+
+**Compare two days** puts two recordings side by side, for example before and after a repair. It starts with two made-up days: on the first a pump and a bearing fail, on the second both are repaired but the compressor is dirty. **Open your own two files** compares yours. Or choose two files at once under **Open file**.
+
+The page says what is better and what is worse at the same output, because a day with less demand would look worse otherwise. Below are charts with both days and a table. Click an area to see its readings on both days at the same time.
 
 ## Fast motion
 
@@ -28,7 +41,7 @@ The light follows the clock on the page: your own time in the simulation, the re
 
 ## Link to a view
 
-**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
+**Copy link** copies an address that opens the page as you see it: the moment in the example day or in fast motion, two example days compared, the area, the camera, the cost with your prices and hours, the maintenance view, the air temperature, the light, or a fault in the simulation, which starts again. For example, the bearing trip with its cost:
 
     https://ace001-afk.github.io/power-plant-twin/#day=example&time=23:00&area=brg&cost=1
 

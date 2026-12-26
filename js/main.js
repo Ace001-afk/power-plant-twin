@@ -21,6 +21,8 @@ $('fault').onclick=()=>{costUnit='gt';if(S.mode=='run'){S.mode='fault';S.f=0;log
 $('fault2').onclick=()=>{costUnit='st';if(S.sm=='run'){S.sm='fault';S.g=0;log('Cooling water pump failing','a');pick('st')}
  else if(S.sm=='fault'){S.sm='run';S.alarm2=false;log('Cooling flow restored','g')}
  else if(S.sm=='trip'){S.sm='start';S.alarm2=false;log('Steam turbine restart begun','g')}ui()};
+/* a slow loss (js/expected.js): in the simulation it takes half a minute, no limit is ever passed */
+$('fault3').onclick=()=>{S.dirty=!S.dirty;if(S.dirty){log('Compressor getting dirty','s');pick('com')}else{S.dirt=0;S.slow=null;clearDrift();log('Compressor washed','g')}ui()};
 $('alarm').lastElementChild.onclick=e=>{const f=e.target.dataset.f;if(f=='go')onward();else $(f)?.click()};
 {const [a,b,c]=$('zoom').children;a.onclick=()=>zoom(.75);b.onclick=()=>zoom(1.33);c.onclick=()=>view(sel)}
 const hotp=window.claude?.hot;hotp?.snapshot?.(()=>({load:S.load,xrT,opT,sel}));

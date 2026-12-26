@@ -24,6 +24,7 @@ function wear(k){
   if(S.mode=='fault'||S.hot)return S.alarm||S.hot?{now:true,text:'It is above its alarm limit. Stop and check it.'}:{text:'Its oil flow is falling. Check the oil pump.'};
   if(S.brgDue)return{text:'It has tripped the gas turbine. Check it at the next stop, do not wait for the date.'};
   if(S.early.vib||S.early.temp)return{text:'Its readings are rising. Check it at the next stop, do not wait for the date.'}}
+ if(S.slow&&LOSS[S.slow.k][3]==k)return{text:`${lossText(S.slow)}. ${k=='com'?'Wash':'Check'} it at the next stop, do not wait for the date.`};
  if(k=='cool'&&!S.no.has('vac')){
   if(S.sm=='fault'||S.sm=='trip'&&S.pumpDue)return{now:true,text:'The condenser gets too little cooling. Check the pumps now.'};
   if(S.pumpDue)return{text:'The cooling has failed before. Check the pumps soon, do not wait for the date.'}}}

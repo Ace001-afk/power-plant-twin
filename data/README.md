@@ -34,6 +34,25 @@ A CSV file with the column names in the first line and one line per time. `examp
 - Efficiency, CO₂ and the energy split need `fuel_kg_s`. Gas temperatures, air and water flows are always estimates.
 - Alarms and trips are found with the limits in `LIMIT` (`js/simulation.js`). A stop counts as a trip only when the trip limit was passed before, otherwise the page says "stopped".
 
+## Expected values and slow losses
+
+Next to a reading stands what it should be at this load. When it stays off for half an hour, the page says so, long before an alarm limit.
+
+- For an opened file the page learns the expected values from the file itself: the average of the first hour in which the plant ran steadily at about this output (steps of 5%). Until there has been such an hour, there is no expected value. So a loss that was there from the start of the file cannot be seen, only one that comes later. A recording of some weeks is best.
+- Steady means: both turbines have run for more than an hour, no alarm, and the output has changed by less than about 5% in half an hour.
+- Only readings before the time shown count, so a recording shows what would have been known then.
+- For the example days the page knows how a clean plant of this kind behaves and uses that.
+- Normal is up to 2% more gas, 4% less steam or steam turbine output, 12 mbar more condenser pressure, 1.2 mm/s more vibration and 6 °C more bearing temperature. These are round examples (`NORMS` in `js/expected.js`).
+- The likely cause is a guess from one reading. Weather is not in the file: a hot day also takes output and raises the condenser pressure.
+- What it costs a day counts the extra gas and the power that is not made, at the prices under **Cost of a fault**.
+
+## Two days compared
+
+- Choose two files, or open one and press **Compare two days** to add the second. The earlier one stands on the left. Files with dates are laid over each other by the time of day, others from their start.
+- Better or worse is measured at the same output: both days are averaged for every 5% of output, only from steady running without an alarm, and compared where both have been. If they never ran at the same output, only the totals are shown.
+- A difference counts from 0.4 points of plant efficiency, 0.5 points of gas turbine efficiency, 5 mbar, 0.4 mm/s or 3 °C (`SAME` in `js/compare.js`). Smaller ones are called "same".
+- Both files need `fuel_kg_s` to compare the efficiency. Times without readings are not counted in the totals.
+
 ## Early warning
 
 The page follows bearing 2 vibration, condenser pressure and bearing 2 temperature. When one of them clearly rises towards a limit, it says so before the alarm and gives a time range, for example "in 10 to 30 min".
@@ -55,6 +74,9 @@ The button **Cost of a fault** shows what a fault costs: the sales that were los
 - The prices are examples, not market prices. Put in your own, they are kept in the browser. One price counts for the whole time. The gas price is per MWh of heat, with 49 MJ in a kg of gas.
 - Repairs, damage, wear from the start and penalties are not in it.
 
-## The example
+## The examples
 
-`example-day.csv` is made up by `node data/make-example.js`. It is not from a real plant.
+Both are made up by `node data/make-example.js`. They are not from a real plant.
+
+- `example-day.csv`, 14 March: a cooling pump fails in the morning, a bearing trips the gas turbine in the afternoon.
+- `example-later.csv`, 28 March: pump and bearing are repaired and nothing fails. But the compressor has become dirty, so the gas turbine burns about 3% more gas.

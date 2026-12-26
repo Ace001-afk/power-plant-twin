@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Power plant twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, compare every reading with the expected one, put two recorded days side by side, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -32,8 +32,8 @@
 </section>
 <nav class="p" aria-label="Plant areas"><h2>Plant areas</h2><div id="tabs" class="tabs"></div></nav>
 <section class="p" id="source"><h2>Where the readings come from</h2>
-<div class="three"><button data-s="sim" aria-pressed="true">Simulation</button><button data-s="example" aria-pressed="false">Example day</button><button data-s="file" aria-pressed="false">Open file</button></div>
-<p id="about" role="status"></p><input id="file" type="file" accept=".csv,.txt,.tsv,text/csv" hidden></section>
+<div class="three"><button data-s="sim" aria-pressed="true">Simulation</button><button data-s="example" aria-pressed="false">Example day</button><button data-s="file" aria-pressed="false">Open file</button><button data-s="two" aria-pressed="false">Compare two days</button></div>
+<p id="about" role="status"></p><input id="file" type="file" accept=".csv,.txt,.tsv,text/csv" multiple hidden></section>
 </div>
 <div id="ctl">
 <div id="sub" class="tabs"></div>
@@ -61,6 +61,7 @@
 <section class="p" id="more" hidden></section>
 <section class="p" id="steps" hidden><h2></h2><ol></ol></section>
 <section class="p" id="part" aria-live="off"></section>
+<section class="p" id="both" hidden></section>
 <section class="p" id="money" hidden><h2>Cost of a fault</h2><p id="what"></p>
 <div class="two" id="which"><button data-u="gt">Gas turbine trip</button><button data-u="st">Steam turbine trip</button></div>
 <div id="lost"><div class="fore"><svg viewBox="0 0 270 70" preserveAspectRatio="none" role="img" aria-label="Plant output during the fault, with the power that was not made"><path class="gone"/><path class="lt"/><path class="curve"/><path class="peek"/></svg><small></small></div><div class="axis"><small></small><small></small></div></div>
@@ -71,8 +72,8 @@
 <div id="prices"><label><small>Currency</small><select id="cur"></select></label><label><small>Power, per MWh</small><input id="pp" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label><label><small>Gas, per MWh</small><input id="pg" type="number" min="0" max="1e7" step="any" inputmode="decimal"></label></div>
 <p><small id="terms"></small></p></section>
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
-<div id="try"><p><small>Try a fault and watch what trips</small></p>
-<div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button></div></div></section>
+<div id="try"><p><small>Try a fault and watch what happens</small></p>
+<div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button><button id="fault3" class="f slow">Dirty compressor</button></div></div></section>
 <section class="p" id="events"><h2>Events</h2><ul id="log" role="log" aria-label="Events" tabindex="0"></ul>
 <p><small id="foot">All readings are simulated. Limits are examples and the layout is simplified.</small></p></section>
 </div>
@@ -82,6 +83,8 @@
 <script src="js/simulation.js"></script>
 <script src="js/light.js"></script>
 <script src="js/forecast.js"></script>
+<script src="js/expected.js"></script>
+<script src="js/compare.js"></script>
 <script src="js/cost.js"></script>
 <script src="js/recording.js"></script>
 <script src="js/service.js"></script>
@@ -95,6 +98,7 @@
 <script src="js/models.js"></script>
 <script src="js/scene.js"></script>
 <script src="js/playback.js"></script>
+<script src="js/compare-panel.js"></script>
 <script src="js/link.js"></script>
 <script src="js/main.js"></script>
 </body></html>

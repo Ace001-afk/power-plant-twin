@@ -23,7 +23,8 @@ function readTimes(list){
  const us=!list.some(s=>+dmy.exec(s)?.[1]>12)&&list.some(s=>+dmy.exec(s)?.[2]>12);
  return{date:true,t:list.map(s=>{let q=ymd.exec(s);if(q)return at(+q[1],+q[2],+q[3],q);q=dmy.exec(s);return q?us?at(+q[3],+q[1],+q[2],q):at(+q[3],+q[2],+q[1],q):NaN})}}
 
-function readRecording(text,name){
+/* made: one of the example days, its plant is known. For any other file the expected values are learned (js/expected.js) */
+function readRecording(text,name,made){
  if(text.startsWith('PK'))fail('This is an Excel workbook. Save it as CSV and open that file.');
  const lines=text.replace(/^\uFEFF/,'').split(/\r\n|\n|\r/).filter(l=>l.trim()&&l[0]!='#');if(!lines.length)fail('This file is empty.');
  const by=[';','\t',','].map(d=>[lines[0].split(d).length,d]).sort((a,b)=>b[0]-a[0])[0][1];
@@ -36,7 +37,7 @@ function readRecording(text,name){
  const body=lines.slice(1).map(cells),{t:at,date}=readTimes(body.map(r=>r[tc]||'')),notes=[];
  let ix=at.map((_,i)=>i).filter(i=>at[i]===at[i]);const lost=body.length-ix.length;if(ix.length<2)fail(`A recording needs at least 2 lines with a time that can be read, this file has ${ix.length}. Write times like 2026-03-14 17:30:00.`);
  ix.sort((a,b)=>at[a]-at[b]||a-b);ix=ix.filter((i,n)=>n==ix.length-1||at[ix[n+1]]!=at[i]);if(ix.length<2)fail('All lines have the same time.');
- const t=Float64Array.from(ix,i=>at[i]),r={name,date,t,t0:t[0],t1:t[t.length-1],ch:{},events:[],notes},hold={};
+ const t=Float64Array.from(ix,i=>at[i]),r={name,made:!!made,date,t,t0:t[0],t1:t[t.length-1],ch:{},events:[],notes},hold={};
  for(const n in COLUMNS){const c=col(n),[k,label,top]=COLUMNS[n];if(c<0)continue;
   const v=ix.map(i=>number(body[i][c])),good=v.map((x,i)=>x===x?i:-1).filter(i=>i>=0);if(!good.length){if(NEEDED.includes(n))fail(`The column ${n} holds no numbers.`);continue}
   let hi=-Infinity;for(const i of good)hi=Math.max(hi,v[i]);if(hi>top)notes.push(`${n} goes up to ${fmt(hi)}. Check its unit.`);
@@ -60,6 +61,7 @@ function readRecording(text,name){
  // early warnings: what a watcher would have known at each time, from the readings before it
  r.early={};for(const k in WATCH)if(r.ch[k])r.early[k]=followRecording(r.ch[k],k,x=>r[WATCH[k][5]][find(t,x)],(x,text,kind)=>r.events.push({t:x,text,k:kind,...kind=='w'?{key:k}:{}}));
  r.faults=findFaults(r,hold);
+ r.grid=survey(r,!made,(t,text,k)=>r.events.push({t,text,k}));
  r.events.sort((a,b)=>a.t-b.t);r.events.unshift({t:r.t0,text:'Recording starts',k:''});r.events.push({t:r.t1,text:'Recording ends',k:''});
  // energy up to each line, MWh. Nothing is counted where the data has a gap or the output is silent
  const known=measured(r);let e=0;r.mwh=Float64Array.from(t,(x,i)=>{const d=i?x-t[i-1]:0;return e+=d&&known(i)?(hold.mw[i]+hold.st[i]+hold.mw[i-1]+hold.st[i-1])/2*d/3600:0});
