@@ -17,6 +17,9 @@ export const film = {
     // readings go in the same way as from the broker, once a second of the film
     window.feed = s => { const f = Math.max(0, s - 40) / 240, q = { bearing2_vibration_mm_s: 2.1 + 13 * f * f + .1 * Math.sin(s * 1.3), bearing2_temp_c: 78 + 38 * f, bearing2_oil_pct: 100 - 38 * Math.min(1, f * 1.6), gt_mw: 264 + .5 * Math.sin(s * 2.1), st_mw: 139.6 + .3 * Math.sin(s * 1.7), gt_rpm: 3000, st_rpm: 3000, fuel_kg_s: 14.36, steam_kg_s: 109, cooling_flow_pct: 100, condenser_mbar: 45.5, load_setpoint_pct: 92, air_temp_c: 15 };
       for (const k in q) takeReading(live.r, 'plant/' + k, q[k].toFixed(2)); addLine(live.r, F.keep.t0 + s); };
+    window.goLive = s => { F.keep.t0 = liveNow() - s; live = { r: liveRecording('Live readings'), url: 'ws://localhost:5173/mqtt', client: null, up: true, met: true, timer: 0 }; live.r.made = true;
+      for (F.keep.s = 0; F.keep.s < s;) feed(++F.keep.s); $('livegate').value = live.url; useSource(live.r, true); showSource(false); pick('brg'); };
+    window.liveTo = s => { while (F.keep.s < s) { feed(++F.keep.s); setTime(rec.t1); } };
   },
 };
 
@@ -86,9 +89,11 @@ export const LINES = [
   ] },
   { say: 'It can also show live readings. Here, a small program plays the part of the sensors.', shots: [
     { settle, css: noPins, before: async F => {
-      F.keep.t0 = liveNow() - 130; live = { r: liveRecording('Live readings'), url: 'ws://localhost:5173/mqtt', client: null, up: true, met: true, timer: 0 }; live.r.made = true;
-      for (let s = 1; s <= 130; s++) { feed(s); } useSource(live.r, true); showSource(false); pick('brg'); F.keep.s = 130; },
-      zoom: [[0, 1], [.6, 1], [1.4, 1.5, 1280, 0], [3, 1.5, 1280, 0], [4.4, 1]], every: (k, t, F) => { while (F.keep.s < 130 + t) { feed(++F.keep.s); setTime(rec.t1); } orbit(k, [-.1, 1], [.1, .85]); } },
+      goLive(130); },
+      zoom: [[0, 1], [.6, 1], [1.4, 1.5, 1280, 0], [3, 1.5, 1280, 0], [4.4, 1]], every: (k, t, F) => { liveTo(130 + t); orbit(k, [-.1, 1], [.1, .85]); } },
+  ] },
+  { say: 'The readings arrive over MQTT, a common standard for industrial sensors.', shots: [
+    { settle, css: noPins, before: async F => { goLive(138); liveForm(); liveSay(); }, zoom: [[0, 1], [.8, 1], [1.7, 1.6, 1280, 20]], cursor: [[.1, [900, 300]], [.6, '#from'], [1.2, '#from'], [2.4, [560, 560]], [9, [560, 560]]], clicks: [.75], at: [[.75, F => showSource(true)]], every: (k, t) => { liveTo(138 + t); orbit(k, [.1, .85], [.2, .78]); } },
   ] },
   { say: 'The plant is a demo and its data is simulated. Open the link, share any view, and explore it yourself.', shots: [
     { settle, css: '#zoom{visibility:hidden!important}', before: F => pick('all'), cursor: [[3.6, [900, 300]], [5, '#copy'], [8, '#copy']], clicks: [5.4], at: [[5.4, F => F.click('#copy')]], zoom: [[0, 1], [1.2, 1], [2.4, 1.4, 1280, 0]], every: k => orbit(k, [0, 1], [.06, .97]) },
