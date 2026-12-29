@@ -19,7 +19,7 @@ function setTime(x){
  S.f=12*Math.sqrt(clamp((S.vib-2.1)/13,0,1)); // makes the bearing glow as strongly as the vibration asks for
  {const j=Math.min(i+1,rec.t.length-1),d=rec.t[j]-rec.t[i];S.mwh=lerp(rec.mwh[i],rec.mwh[j],d?(recT-rec.t[i])/d:0)}
  // output chart: the last 6 hours, or the time since the recording started
- histT=Math.max(rec.t0,recT-21600);hist.forEach((h,n)=>{const at=lerp(histT,recT,n/60);h[0]=valueAt(rec.ch.mw,at).v;h[1]=valueAt(rec.ch.st,at).v});
+ histT=Math.max(rec.t0,recT-(rec.live?600:21600));hist.forEach((h,n)=>{const at=lerp(histT,recT,n/60);h[0]=valueAt(rec.ch.mw,at).v;h[1]=valueAt(rec.ch.st,at).v});
  const n=rec.events.filter(e=>e.t<=recT).length;if(n!=told){told=n;$('log').replaceChildren();for(const e of rec.events.slice(Math.max(0,n-20),n))log(e.text,e.k,clock(e.t),e.note)}
  const key=[S.mode,S.sm,S.hot,S.gap,soonest()?.[0],S.slow?.k].join();if(key!=shown){shown=key;ui()}
  timeline()}
@@ -59,12 +59,13 @@ const template=(f=EXAMPLES.example,t='Get the example file')=>{const a=document.
 const intro=()=>about([['Open a CSV file to play back your own readings. It stays on this device. ',template(),' to see the columns.']]);
 /* what differs between a simulation and a recording on the page. r: the recording or null, made: it is a made-up example, two: both days when they are compared (js/compare-panel.js) */
 function useSource(r,made,two=null){
- endNote();endDrill();offXray();film=null;if(r)loadNotes(r);duo=two;S.boot=S.dirty=false;S.dirt=S.foul=0;S.slow=null;washes.ago=null;rec=r;look=-1;told=-1;shown='';S.no.clear();
- for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(two?'two':r?made?'example':'file':'sim'));
+ if(live&&r!=live.r)endLive();$('liveform').hidden=!r?.live;endNote();endDrill();offXray();film=null;if(r&&!r.live)loadNotes(r);duo=two;S.boot=S.dirty=false;S.dirt=S.foul=0;S.slow=null;washes.ago=null;rec=r;look=-1;told=-1;shown='';S.no.clear();
+ for(const b of document.querySelectorAll('[data-s]'))b.setAttribute('aria-pressed',b.dataset.s==(r?.live?'live':two?'two':r?made?'example':'file':'sim'));
  setText($('next'),'Next event');$('play').classList.remove('steps');
- setText($('kind'),r?made?'Example data':two?'Two files':r.name:'Simulated data');$('from').title='Where the readings come from'+(r&&!made&&!two?': '+r.name:'');setText($('energy'),r?'Energy recorded, MWh':'Energy today, MWh');
- setText($('foot'),(r?`${made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows and forecasts are estimates. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
- if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
+ setText($('kind'),r?made?'Example data':two?'Two files':r.name:'Simulated data');$('from').title='Where the readings come from'+(r&&!made&&!two?': '+r.name:'');setText($('energy'),r?r.live?'Energy since connecting, MWh':'Energy recorded, MWh':'Energy today, MWh');
+ setText($('foot'),(r?`${r.live?made?'Made-up live demo':'Live readings':made?'Made-up example data':'Readings from '+r.name}. Gas temperatures, air and water flows and forecasts are estimates. `:'All readings are simulated. ')+'Limits are examples and the layout is simplified.');
+ if(r?.live){noteButtons();liveSay();playing=false;setTime(r.t1)}
+ else if(r){const long=r.t1-r.t0;speed=SPEEDS.find(v=>long/v<=300)||3600;$('speed').value=speed;$('seek').max=long;$('seek').step=long>7200?60:1;
   const top=Math.max(450,...Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v})),pts=Array.from({length:401},(_,i)=>{const x=lerp(r.t0,r.t1,i/400);return`${i*2.5} ${(39-(valueAt(r.ch.mw,x).v+valueAt(r.ch.st,x).v)/top*36).toFixed(1)}`}).join('L');
   $('line').firstElementChild.innerHTML=`<path d="M0 40L${pts}L1000 40Z" fill="${C.teal}" fill-opacity=".16"/><path d="M${pts}" fill="none" stroke="${C.teal}" stroke-width="1.5" vector-effect="non-scaling-stroke"/>`+r.events.filter(e=>'wars'.includes(e.k||'-')).map(e=>`<path d="M${((e.t-r.t0)/long*1000).toFixed(1)} 0V40" stroke="${e.k=='r'?C.red:C.amber}" stroke-width="2"${'ws'.includes(e.k)?' stroke-dasharray="4 3"':''} vector-effect="non-scaling-stroke"/>`).join('');
   noteDots();const time=r.date?`${day(r.t0)}, ${clock(r.t0).slice(0,5)} to ${day(r.t1)==day(r.t0)?'':day(r.t1)+', '}${clock(r.t1).slice(0,5)}.`:`${clock(r.t1)} long.`;
@@ -83,15 +84,16 @@ const example=(k='example')=>openText(()=>load(EXAMPLES[k]),EXAMPLES[k],true);
 let into='';const pickFile=v=>{into=v;$('file').click()};
 async function openFiles(files,into){
  try{const list=[],notes=[];if(files.length>9)fail('Choose one recording, or two to compare them.');for(const f of files){const text=await fileText(f),table=readTable(text);if(isNotes(table))notes.push({name:f.name,table});else if(list.length>1)fail('Choose one recording, or two to compare them.');else list.push(readRecording(text,f.name,false,table))}
-  if(!list[0]);else if(list[1])showTwo(...list);else if(into==='add'&&rec&&!rec.made)showTwo(rec,list[0],list[0]);else if(duo&&!rec.made&&typeof into=='number')showTwo(duo.days[1-into],list[0],list[0]);
+  if(!list[0]);else if(list[1])showTwo(...list);else if(into==='add'&&rec&&!rec.made&&!rec.live)showTwo(rec,list[0],list[0]);else if(duo&&!rec.made&&typeof into=='number')showTwo(duo.days[1-into],list[0],list[0]);
   else{useSource(list[0]);if(into==='pair'){about(['This is the first day. Press Compare two days again to open the second one.',...list[0].notes]);showSource(true)}}
   if(notes[0])openNotes(notes)}
  catch(e){oops(e)}}
 document.querySelector('.three').onclick=e=>{const k=e.target.closest('button')?.dataset.s;
- if(k=='sim'){if(rec||film)useSource(null);else{intro();showSource(false)}}
+ if(k=='live')showLive();
+ if(k=='sim'){if(rec||film||live)useSource(null);else{intro();showSource(false)}}
  if(k=='example')example();
  if(k=='file')pickFile('');
- if(k=='two'){if(duo)endTwo();else if(rec&&!rec.made)pickFile('add');else twoExamples()}};
+ if(k=='two'){if(duo)endTwo();else if(rec&&!rec.made&&!rec.live)pickFile('add');else twoExamples()}};
 $('file').onchange=e=>{const f=[...e.target.files],to=into;into='';e.target.value='';if(f.length)openFiles(f,to)};
 $('run').onclick=()=>{if(!playing&&film&&filmDone())filmTo(0);else if(!playing&&rec&&recT>=rec.t1)setTime(rec.t0);setPlaying(!playing)};
 $('seek').oninput=e=>{if(rec)setTime(rec.t0+ +e.target.value);else filmTo(+e.target.value);panels()};

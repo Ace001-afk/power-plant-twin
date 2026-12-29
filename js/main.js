@@ -7,7 +7,7 @@ $('air').oninput=e=>{setAir(+e.target.value);$('airv').textContent=e.target.valu
 $('air').onchange=()=>log(`Air ${Math.round(S.air)} °C: up to ${fmt(most())} MW`,'');
 /* training: every reading of every part is noted while the plant is normal, the panels show it beside the reading */
 const train=()=>{startDrill();for(const k in PARTS)usual[k]=PARTS[k].r().map(r=>r[1]);built='';flat();$('log').replaceChildren();log('Training started','');costOn=serviceOn=washOn=false;pick('all')};
-$('train').onclick=()=>{if(S.drill)useSource(null);else{if(rec)useSource(null);train()}};
+$('train').onclick=()=>{if(S.drill)useSource(null);else{if(rec||live)useSource(null);train()}};
 const onward=()=>{if(film)useSource(null);else if(drill.points.length==PACE.length)train();else{nextDrill();flat();ui()}};
 /* fast motion: the button opens a menu with the films (js/films.js), while one is shown it ends it */
 function showFilms(v){$('films').hidden=!v;$('film').setAttribute('aria-expanded',v)}

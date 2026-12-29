@@ -37,20 +37,20 @@ const soon=(last,v,x,limits)=>{const limit=limits.find(L=>v<L),f=last.filter(q=>
 const dated=(t,v,i,from,limits,look)=>{const f=forecast(t,v,i,from,limits,look);return f&&{limit:f.limit,a:t[i]+f.a,b:t[i]+f.b}};
 
 /* a whole recording: the readings that are used (10 s apart or more), whether the warning is on at each of them, and events.
-   state(x): what the machine does at time x. say(x, text, kind) adds an event */
-function followRecording(c,k,state,say){
+   look: the times that are looked back, live readings also use the last minute. state(x): what the machine does at time x. say(x, text, kind) adds an event */
+function followRecording(c,k,state,say,look=LOOK){
  const t=[],v=[];for(let i=0;i<c.t.length;i++)if(!t.length||c.t[i]-t[t.length-1]>=10){t.push(c.t[i]);v.push(c.v[i])}
  const limits=LIMIT[k],on=new Uint8Array(t.length),from=new Float64Array(t.length);let start=-Infinity,ran=true,was=false,last=[],calm=true;
  for(let i=0;i<t.length;i++){
   if(!runs(state(t[i]))){from[i]=Infinity;ran=was=false;last=[];continue}
   if(!ran){ran=true;start=t[i]+SETTLE}if(i&&t[i]-t[i-1]>c.gap){last=[];was=false;start=Math.max(start,t[i])}from[i]=start; // nothing from before a gap
-  last.push(dated(t,v,i,start,limits));if(last.length>7)last.shift();const now=enough(was,last);
+  last.push(dated(t,v,i,start,limits,look));if(last.length>7)last.shift();const now=enough(was,last);
   if(now&&!was&&v[i]<limits[0]){calm=true;say(t[i],warnText(k),'w')}
   if(v[i]>=limits[0])calm=false;if(was&&!now&&calm&&v[i]<limits[0])say(t[i],WATCH[k][0]+' no longer rising','g');
   on[i]=was=now}
- return{t,v,on,from,limits,gap:c.gap}}
+ return{t,v,on,from,limits,look,gap:c.gap}}
 /* the warning at time x: {limit, a, b} or nothing. Worked out from the readings before x alone */
-function ahead(e,x){const i=find(e.t,x);if(!e.on[i]||e.t[i]>x)return;const last=[];for(let j=Math.max(0,i-6);j<=i;j++)last.push(dated(e.t,e.v,j,e.from[j],e.limits));return soon(last,e.v[i],x,e.limits)}
+function ahead(e,x){const i=find(e.t,x);if(!e.on[i]||e.t[i]>x)return;const last=[];for(let j=Math.max(0,i-6);j<=i;j++)last.push(dated(e.t,e.v,j,e.from[j],e.limits,e.look));return soon(last,e.v[i],x,e.limits)}
 /* the simulation runs a fault in 12 seconds, so it is followed over seconds: trail holds the readings of the last 10. In the training there is no early warning */
 const trail={t:[],v:{},last:{},on:{}};
 const clearTrail=()=>{trail.t=[];for(const k in WATCH){trail.v[k]=[];trail.last[k]=[];trail.on[k]=false}};clearTrail();

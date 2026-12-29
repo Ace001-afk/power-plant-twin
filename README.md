@@ -14,6 +14,14 @@ The readings are simulated. The page can also play back a recording: a made-up e
 - Left: the output with **Load** and **Air**, and the areas of the plant. Right: **Details** of the chosen area, **Limits and faults**, and **Events**. A dot on **Limits and faults** is amber with an early warning and red when a limit is passed.
 - Below: X-ray, open turbines, the tour along the energy, fast motion, cost, maintenance and training. On a phone the last four are behind **More tools**, and the output has its own tab.
 
+## Live demo
+
+The page can also show readings that arrive every second over MQTT, the usual protocol of IoT sensors. The connection is real, the sensors are a program that makes up its readings, and the page says so. Start it with
+
+    npm run live
+
+and open http://localhost:5173/#live=1. How to start faults, show it on a phone, and connect real sensors is explained in `live/README.md`.
+
 ## Expected and actual
 
 Next to each reading stands what it should be at this load. A reading that is off by more than normal turns amber, and when it stays off for half an hour the page says so, names a likely cause and what it costs a day. A slow loss shows up this way long before an alarm.

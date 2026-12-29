@@ -53,6 +53,10 @@ function readRecording(text,name,made,table=readTable(text)){
  if(!r.ch.air)notes.unshift('No air temperature in the file, so a hot day can look like a loss.');if(none.length)notes.unshift(`Not in the file: ${none.join(', ')}.`);if(extra.length)notes.push(`Columns not used: ${extra.slice(0,6).join(', ')}${extra.length>6?` and ${extra.length-6} more`:''}.`);if(lost)notes.push(`${fmt(lost)} ${lost>1?'lines':'line'} without a readable time left out.`);
  // a column with shift notes (js/notes.js). A text that stands in many lines one after the other is one note
  if(noted>=0){let last='';ix.forEach((i,n)=>{const text=noteText(unlock(body[i][noted]||''));if(text&&text!=last)r.fixed.push({t:t[n],text});last=text})}
+ analyse(r,hold);return r}
+/* what happened: fills in states, events, early warnings, faults, losses and energy. hold: readings at each line. Live readings (js/live.js) are looked at again after every line */
+function analyse(r,hold){
+ const {t}=r;r.events=[];
  // what each unit does: run, fault (above the alarm limit), trip (stopped after passing the trip limit), off, start
  const say=(i,text,k)=>r.events.push({t:t[i],text,k});
  const unit=(name,power,speed,sensor,what,u,[alarm,trip])=>{let s='',low=0,over=false;return Array.from(t,(_,i)=>{
@@ -67,10 +71,9 @@ function readRecording(text,name,made,table=readTable(text)){
  r.gt=unit('Gas turbine','mw','rpm','vib','Bearing 2 vibration','mm/s',LIMIT.vib);r.st=unit('Steam turbine','st','srpm','vac','Condenser pressure','mbar',LIMIT.vac);
  {const [a]=LIMIT.temp;let h=false;r.hot=Array.from(t,(_,i)=>{const x=hold.temp?.[i]??0,n=x>(h?a*.95:a);if(n!=h)say(i,`Bearing 2 temperature ${n?'above':'back below'} ${a} °C`,n?'a':'g');return h=n})}
  // early warnings: what a watcher would have known at each time, from the readings before it
- r.early={};for(const k in WATCH)if(r.ch[k])r.early[k]=followRecording(r.ch[k],k,x=>r[WATCH[k][5]][find(t,x)],(x,text,kind)=>r.events.push({t:x,text,k:kind,...kind=='w'?{key:k}:{}}));
+ r.early={};for(const k in WATCH)if(r.ch[k])r.early[k]=followRecording(r.ch[k],k,x=>r[WATCH[k][5]][find(t,x)],(x,text,kind)=>r.events.push({t:x,text,k:kind,...kind=='w'?{key:k}:{}}),r.live?[60,...LOOK]:LOOK);
  r.faults=findFaults(r,hold);
- r.grid=survey(r,!made,(t,text,k)=>r.events.push({t,text,k}));
- r.events.sort((a,b)=>a.t-b.t);r.events.unshift({t:r.t0,text:'Recording starts',k:''});r.events.push({t:r.t1,text:'Recording ends',k:''});bringNotes(r);
+ r.grid=survey(r,!r.made,(t,text,k)=>r.events.push({t,text,k}));
+ r.events.sort((a,b)=>a.t-b.t);if(r.live)r.events.unshift({t:r.t0,text:r.before?'Older readings are no longer kept':'Live readings begin',k:''});else{r.events.unshift({t:r.t0,text:'Recording starts',k:''});r.events.push({t:r.t1,text:'Recording ends',k:''});bringNotes(r)}
  // energy up to each line, MWh. Nothing is counted where the data has a gap or the output is silent
- const known=measured(r);let e=0;r.mwh=Float64Array.from(t,(x,i)=>{const d=i?x-t[i-1]:0;return e+=d&&known(i)?(hold.mw[i]+hold.st[i]+hold.mw[i-1]+hold.st[i-1])/2*d/3600:0});
- return r}
+ const known=measured(r);let e=r.before||0;r.mwh=Float64Array.from(t,(x,i)=>{const d=i?x-t[i-1]:0;return e+=d&&known(i)?(hold.mw[i]+hold.st[i]+hold.mw[i-1]+hold.st[i-1])/2*d/3600:0})}

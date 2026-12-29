@@ -27,7 +27,7 @@ function findFaults(r,hold){
   let c=from;while(c<=e&&!trips(c))c++;
   const unit=c<=e?gt[c]=='trip'?'gt':'st':'',sensor=(unit||(gt[i]=='fault'?'gt':'st'))=='gt'?'vib':'vac',since=list.length?list[list.length-1].t.at(-1):r.t0;
   const warned=unit&&r.events.filter(q=>q.key==sensor&&q.t>=since&&q.t<t[c]).pop()?.t;
-  list.push({t:t.subarray(from,e+1),mwh,gas,base,sensor,alarm:!trips(i),trip:unit?t[c]:Infinity,unit,warned,open:e==n-1,holes});i=e}
+  list.push({t:t.slice(from,e+1),mwh,gas,base,sensor,alarm:!trips(i),trip:unit?t[c]:Infinity,unit,warned,open:e==n-1,holes});i=e}
  return list}
 /* loss of one fault up to time x: {mwh, gas, over}. over: nothing is added any more */
 const lossAt=(f,x)=>{const n=f.t.length-1,i=find(f.t,x),j=Math.min(i+1,n),d=f.t[j]-f.t[i],k=d?clamp((x-f.t[i])/d,0,1):0;return{mwh:lerp(f.mwh[i],f.mwh[j],k),gas:lerp(f.gas[i],f.gas[j],k),over:!f.open&&x>=f.t[n]}};

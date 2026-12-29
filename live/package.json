@@ -1,0 +1,11 @@
+{
+  "name": "power-plant-twin-live",
+  "private": true,
+  "type": "module",
+  "description": "Live demo: MQTT broker, made-up sensors and the page",
+  "dependencies": {
+    "aedes": "2.2.1",
+    "mqtt": "5.18.1",
+    "ws": "8.23.4"
+  }
+}

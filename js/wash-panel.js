@@ -5,7 +5,7 @@ const washes={ago:null,hours:WASH.hours,own:{}},isNum=(v,top)=>typeof v=='number
 try{const q=JSON.parse(localStorage.getItem('washes')||'{}');if(isNum(q.hours,1000))washes.hours=q.hours;for(const k in WASH.crew)if(isNum(q.own?.[k],1e9))washes.own[k]=q.own[k]}catch{}
 const washesKept=structuredClone(washes),crew=()=>washes.own[costs.cur]??WASH.crew[costs.cur];
 /* whole days since the last wash, at the time shown. An example day has a day on which it was washed, the simulation a number of days */
-const washedDays=()=>washes.ago??(rec?.made?Math.floor(recT/86400)-WASHED.day/86400:WASHED.ago),washedAgo=()=>washedDays()+(rec?.made?recT%86400/86400:0);
+const washedDays=()=>washes.ago??(rec?.made&&!rec.live?Math.floor(recT/86400)-WASHED.day/86400:WASHED.ago),washedAgo=()=>washedDays()+(rec?.made&&!rec.live?recT%86400/86400:0);
 const washFields=()=>{$('wago').value=washedDays();$('whours').value=washes.hours;$('wcrew').value=crew();setText($('wcur'),costs.cur)};
 $('cleaning').addEventListener('input',e=>{const k=e.target.id,v=parseFloat(e.target.value);if(!(v>=0&&v<=+e.target.max))return;
  if(k=='wago')washes.ago=Math.round(v);else if(k=='whours')washes.hours=washesKept.hours=v;else washes.own[costs.cur]=washesKept.own[costs.cur]=v;washes.sent=false;

@@ -9,7 +9,7 @@ function keepNotes(r){try{const q=keptNotes();if(r.mine.length)q[noteKey(r)]=r.m
 function loadNotes(r){if(r.known)return;r.known=true;const l=keptNotes()[noteKey(r)];if(Array.isArray(l))try{addNotes(r,l.filter(n=>Array.isArray(n)&&Number.isFinite(n[0])&&typeof n[1]=='string').map(([t,s])=>({t,text:noteText(s)})).filter(n=>n.text))}catch{}}
 /* a dot on the timeline for every note */
 function noteDots(){const s=$('line').firstElementChild;s.querySelector('.dots')?.remove();const d=rec?rec.events.filter(e=>e.k=='n').map(e=>`M${((e.t-rec.t0)/(rec.t1-rec.t0)*1000).toFixed(1)} 7h.01`).join(''):'';if(d)s.insertAdjacentHTML('beforeend',`<path class="dots" d="${d}"/>`);noteButtons()}
-const noteButtons=()=>{$('keep').hidden=!rec;$('savenotes').hidden=!rec?.events.some(e=>e.k=='n')};
+const noteButtons=()=>{$('keep').hidden=!rec||!!rec.live;$('savenotes').hidden=!rec?.events.some(e=>e.k=='n')};
 /* after a change: events, timeline and what is kept */
 function notesNow(r){bringNotes(r);const ok=keepNotes(r);told=-1;setTime(recT);noteDots();panels();if(!ok)saidNotes('This browser does not keep notes. Save them to a file.')}
 const noteTime=()=>noting.note?noting.note.t:clamp(Math.floor(recT),rec.t0,rec.t1);
@@ -29,7 +29,7 @@ $('savenotes').onclick=()=>{const a=document.createElement('a'),u=URL.createObje
 $('opennotes').onclick=()=>pickFile('');
 /* files of notes for the recording that is open. With two days each note goes to the day it belongs to */
 function openNotes(files){
- if(!rec)fail('This file holds shift notes. Open the recording they belong to first, or choose both files together.');const days=duo?duo.days:[rec],said=[];endNote();
+ if(!rec||rec.live)fail('This file holds shift notes. Open the recording they belong to first, or choose both files together.');const days=duo?duo.days:[rec],said=[];endNote();
  for(const {name,table} of files){const {date,list,lost}=readNotes(table);if(days.every(r=>r.date!=date))fail(date?'These notes have dates, but the recording has none, so nobody can tell where they belong.':'These notes have no dates, but the recording has, so nobody can tell where they belong.');
   let fresh=0,inside=0;for(const r of days)if(r.date==date){loadNotes(r);fresh+=addNotes(r,list);inside+=list.filter(n=>n.t>=r.t0&&n.t<=r.t1).length;if(r!=rec)keepNotes(r)}
   const n=(v,t='note')=>`${fmt(v)} ${t}${v==1?'':'s'}`,out=Math.max(0,list.length-inside);said.push(`${name}: ${fresh?n(fresh)+' added':'no new notes'}.${out?` ${n(out)} outside the time of this recording left out.`:''}${lost?` ${n(lost,'line')} without a time or a text left out.`:''}`)}
