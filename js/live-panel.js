@@ -19,7 +19,7 @@ async function connectLive(url){
  try{await mqttCode()}catch{if(live==q)liveFail('The code for live readings could not be loaded. Check the connection to the internet and try again.');return}if(live!=q)return;
  const c=q.client=mqtt.connect(q.url,{reconnectPeriod:3000,connectTimeout:8000}),{r}=q,line=()=>{if(!loader.on&&live==q&&addLine(r,liveNow())){if(rec!=r){useSource(r,r.made);showSource(false)}else setTime(r.t1)}};
  c.on('connect',()=>{if(live!=q)return;q.up=q.met=true;c.subscribe(LIVE.topic+'+');if(rec==r)liveSay();else about(['Connected. Waiting for readings of gt_mw and st_mw.'])});
- c.on('close',()=>{if(live!=q)return;if(!q.met)return liveFail(`Nothing answers at ${u.host}. Start the live demo with "npm run live" in the folder of the project, then connect again.`);if(q.up){q.up=false;if(rec==r)liveSay();else about(['The connection was lost. Trying again.'])}});
+ c.on('close',()=>{if(live!=q)return;if(!q.met)return liveFail(`Nothing answers at ${u.host}. Start the live demo with "npm run live" in the folder of the project, then connect again.${location.protocol=='https:'&&u.protocol=='ws:'?' If it is running, the browser may have blocked it: allow access to the local network for this page, or open http://localhost:5173/#live=1 instead.':''}`);if(q.up){q.up=false;if(rec==r)liveSay();else about(['The connection was lost. Trying again.'])}});
  c.on('error',()=>{}); // close follows
  c.on('message',(topic,data,packet)=>{if(live!=q)return;
   if(topic==LIVE.topic+'about'){let made=false;try{made=JSON.parse(data).made===true}catch{}if(made&&!r.made){r.made=true;if(rec==r)useSource(r,true)}return} // once made up, always called so

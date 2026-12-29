@@ -54,6 +54,8 @@ Let the sensors, or a gateway that reads the control system over OPC UA or Modbu
 - Messages that the broker has kept (retained) are not used, because they may be old.
 - Made-up readings must say so: send `{"made": true}` to `plant/about`, retained.
 
+The public page can show the live demo of your own computer too, but the browser asks first whether the page may reach the local network. Without that it is blocked. http://localhost:5173/#live=1 needs no permission.
+
 Another broker works too: choose **Live sensors** in the menu at the top right and enter its WebSocket address. The public page is encrypted, so there the address must begin with `wss://`, or be this computer.
 
 ## Before a real plant uses it
