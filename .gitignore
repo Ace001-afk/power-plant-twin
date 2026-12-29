@@ -3,3 +3,5 @@ node_modules/
 *.blend1
 *.log
 __pycache__/
+film-work/
+explainer-4k.*

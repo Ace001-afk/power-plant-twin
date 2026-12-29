@@ -47,6 +47,7 @@ Browser digital twin of a combined cycle gas plant. Plain HTML, CSS and JavaScri
 - `blender/gas-turbine.py`, `blender/steam-turbine.py`, `blender/boiler.py`, `blender/cooling-towers.py`, `blender/switchyard.py`, `blender/gas-supply.py`, `blender/water.py`, `blender/control-room.py`: build the models. The `.blend` files are the same models to open in Blender
 - `blender/kit.py`: shared by the scripts: materials, mesh builder, generator, bearings, flanges, steel frames, handrails, fences, signs, valves and pipe supports (`pipework()`), paving, copies that share a mesh, baked shading and export. After a change here rebuild all models
 - `models/`: GLB exports from Blender (both turbines, the boiler, the cooling towers, the switchyard, the gas supply, the water area and the control room). Names, position and export settings are in `models/README.md`
+- `tools/film/`: the explainer video. `film.mjs` is the script with its shots, `voice/` the narration and music, `make.mjs` records the real page frame by frame and joins everything (`MAKE-FILM.cmd` on Windows, needs a graphics card). `record.mjs <shots> --stills 0.4,2 --to <folder>` makes test pictures. It uses names of the page (`pick`, `showFilm`, `twoExamples` and others), so test the shots again when these change. Not part of the public site
 - `.github/workflows/pages.yml`: puts the site on GitHub Pages after every push to `main`. A new file or folder the page needs must be added to its copy step
 - `archive/gas-turbine-hall.html`: first demo, one turbine hall in a single file
 
