@@ -5,7 +5,7 @@ const noPins = '#pins,#zoom{visibility:hidden!important}';
 const settle = 200;
 
 export const film = {
-  url: 'http://localhost:5173/', serve: 'npm start', ready: `typeof rec !== 'undefined' && !document.getElementById('loader') && !document.querySelector('#wait')`,
+  url: 'http://localhost:5199/', serve: 'npx --yes serve -l 5199 .', ready: `typeof rec !== 'undefined' && !document.getElementById('loader') && !document.querySelector('#wait')`,
   out: 'explainer-4k.mp4', accent: '#f2a93b', font: "'Saira Semi Condensed', sans-serif", css: '#link>span:first-child:empty{display:none}',
   // full sharpness, and nothing is drawn for frames that are not photographed. For the film only
   patch: [{ file: '**/js/scene.js', find: 'R.setPixelRatio(Math.min(devicePixelRatio,1.75));', put: 'R.setPixelRatio(devicePixelRatio);{const d=R.render;R.render=(...a)=>{if(!window.F?.quiet)d.apply(R,a)}};' }],
