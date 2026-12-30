@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Power plant twin</title>
-<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, compare every reading with the expected one, find the best day to wash the compressor, put two recorded days side by side, add shift notes to a recording, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
+<meta name="claude:search" content="Interactive 3D digital twin demo of a whole combined cycle gas power plant: gas turbine hall, heat recovery boiler, steam turbine, cooling towers, switchyard, gas and water supply. Fly between areas, follow the energy, switch on X-ray, open the turbines, change the load and the weather, run faults that trip a unit, compare every reading with the expected one, find the best day to wash the compressor, put two recorded days side by side, add shift notes to a recording, see who is told when a part is going to fail, train on hidden faults, see what maintenance is due, and watch a start, a planned stop and a day on the grid in fast motion, by day and by night. Dark gunmetal control-room dashboard with amber, teal and blue gauges. Also: power station dashboard, industrial data screen, Three.js scene.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/style.css">
@@ -99,7 +99,9 @@
 <section class="p" id="limits"><h2>Trip limits</h2><div id="gauges"></div>
 <div id="try"><p><small>Try a fault and watch what happens</small></p>
 <div class="two"><button id="fault" class="f">Bearing fault</button><button id="fault2" class="f">Cooling pump fault</button><button id="fault3" class="f slow">Dirty compressor</button></div></div></section>
-<section class="p" id="events"><div class="row"><h2>Events</h2><span id="keep" hidden><button id="savenotes">Save notes</button><button id="opennotes">Open notes</button></span></div><p id="notesaid" role="status" hidden></p><ul id="log" role="log" aria-label="Events" tabindex="0"></ul>
+<section class="p" id="events"><div class="two" id="sort"><button data-m="0">What happened</button><button data-m="1">Who is told<b></b></button></div><div id="happened"><div class="row"><h2>Events</h2><span id="keep" hidden><button id="savenotes">Save notes</button><button id="opennotes">Open notes</button></span></div><p id="notesaid" role="status" hidden></p><ul id="log" role="log" aria-label="Events" tabindex="0"></ul></div>
+<div id="messages" hidden><p id="posted"></p><ul id="mails" aria-label="Messages" tabindex="0"></ul>
+<details id="team"><summary>Who is responsible</summary><p id="teamsay"></p><div></div></details></div>
 <p><small id="foot">All readings are simulated. Limits are examples and the layout is simplified.</small></p></section>
 </div>
 </div>
@@ -115,6 +117,7 @@
 <script src="js/live.js"></script>
 <script src="js/notes.js"></script>
 <script src="js/service.js"></script>
+<script src="js/messages.js"></script>
 <script src="js/wash.js"></script>
 <script src="js/training.js"></script>
 <script src="js/startup.js"></script>
@@ -130,6 +133,7 @@
 <script src="js/notes-panel.js"></script>
 <script src="js/playback.js"></script>
 <script src="js/live-panel.js"></script>
+<script src="js/messages-panel.js"></script>
 <script src="js/compare-panel.js"></script>
 <script src="js/link.js"></script>
 <script src="js/main.js"></script>

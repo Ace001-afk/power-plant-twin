@@ -23,6 +23,7 @@ async function connectLive(url){
  c.on('error',()=>{}); // close follows
  c.on('message',(topic,data,packet)=>{if(live!=q)return;
   if(topic==LIVE.topic+'about'){let made=false;try{made=JSON.parse(data).made===true}catch{}if(made&&!r.made){r.made=true;if(rec==r)useSource(r,true)}return} // once made up, always called so
+  if(topic==LIVE.topic+'messages')return takeMessages(r,data);
   if(packet.retain)return; // an old reading that the broker has kept, not a new one
   takeReading(r,topic,data);if(liveNow()-r.t1>2&&r.t1)line()}); // a browser slows the timer down while the page is in the background
  q.timer=setInterval(line,1000)}

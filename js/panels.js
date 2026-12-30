@@ -15,7 +15,7 @@ $('gauges').innerHTML=G.map(([n,u,m,,,k])=>`<div class="lim"><div class="row"><s
 const tone=(g,v)=>v>g[5][0][1]?S.boot?'#77828e':C.red:C.teal;
 const lims=[...$('gauges').children].map(e=>[e,e.querySelector('b span'),e.querySelector('i'),e.querySelector('em'),e.querySelectorAll('.tks small')]);
 /* note: a shift note, which can be pressed */
-function log(t,k,at=clock(),note){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement(note?'button':'span');if(note)s.note=note;tm.textContent=at;s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove()}
+function log(t,k,at=clock(),note){const li=document.createElement('li'),tm=document.createElement('time'),s=document.createElement(note?'button':'span');if(note)s.note=note;tm.textContent=at;s.textContent=t;s.className=k;li.append(tm,s);$('log').prepend(li);while($('log').children.length>20)$('log').lastChild.remove();if(!rec&&!film)window.heard?.({t:Date.now()/1000,text:t,k})}
 log('Plant running normally','g');
 /* output of the last minute, one [gas turbine, steam turbine] pair a second. With a recording: 61 pairs from histT to the time shown */
 const hist=Array.from({length:61},()=>[S.mw,S.st]);const flat=()=>hist.forEach(h=>{h[0]=S.mw;h[1]=S.st});const TOP=500; // end of the scale of the output charts, MW
@@ -189,7 +189,7 @@ function servicePanel(){
  const date=d=>new Date((rec?.date?recT*1000:Date.now())+d*864e5).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),row=(a,b)=>`<div class="row"><span>${a}</span><b>${b}</b></div>`,bar=q=>{const s=SERVICE[q.k];return`<div class="trk"><i style="--k:${q.wear||q.days<SOON?C.amber:C.teal};width:${s.since/s.every*100}%"></i></div>`};
  const note=`<p class="fine"><small>Made-up service data${rec&&!rec.made?', not from your file':''}.</small></p>`,many=inside(sel).length>1;let h=`<h2>${many&&sel=='all'?'Maintenance':PARTS[sel].n}</h2>`;
  if(many)h+=`<p>${sel=='all'?'What comes next':'Its parts, the most urgent first'}. Choose a part to see its hours.</p><div class="jobs">${plan(inside(sel)).slice(0,6).map(q=>`<button data-k="${q.k}"><span>${PARTS[q.k].n}<small>${q.wear?.now?'Check now':q.wear?'Check at the next stop':SERVICE[q.k].next}</small></span><b>${q.wear?.now?'now':q.wear?'soon':inDays(q.days)}</b>${bar(q)}</button>`).join('')}</div>`;
- else{const s=SERVICE[sel],[q]=plan([sel]);h+=(q.wear?`<p class="warn${q.wear.now?' now':''}">${q.wear.text}</p>`:'')+`<p>${s.next}.</p>`+row('Running hours',fmt(s.h)+' h')+row('Last service',date(-s.since/RUN))+row('Work done',s.did)+(sel=='com'&&(!rec||rec.made)?row('Last wash',date(-washedAgo())):'')+row('Next inspection',date(q.days))
+ else{const s=SERVICE[sel],[q]=plan([sel]);h+=(q.wear?`<p class="warn${q.wear.now?' now':''}">${q.wear.text}</p>`:'')+`<p>${s.next}.</p>`+row('Running hours',fmt(s.h)+' h')+row('Last service',date(-s.since/RUN))+row('Work done',s.did)+(sel=='com'&&(!rec||rec.made)?row('Last wash',date(-washedAgo())):'')+row('Next inspection',date(q.days))+row('Responsible',plain(nameOf(sel)))
   +`<div class="hours">${bar(q)}<div class="axis"><small>${fmt(s.since)} h since service</small><small>due at ${fmt(s.every)} h</small></div></div><p class="est">${fmt(hoursLeft(sel))} running hours left, about ${inDays(q.days)}. ${s.stop?`The ${s.stop=='gt'?'gas':'steam'} turbine must stand still for ${s.days} days.`:'The plant can run on during the work.'}</p>`+(sel=='com'?washButton:'')}
  h+=note;if(h!=jobsNow||!$('part').querySelector('.fine')){jobsNow=h;$('part').innerHTML=h}}
 function showService(v){serviceOn=v;if(v){showTab('details');costOn=washOn=false;if(tour>=0)tour=-1}ui();if(v&&(duo||matchMedia('(max-width:1079px)').matches))$('part').scrollIntoView({behavior:calm?'auto':'smooth'})}
@@ -215,6 +215,7 @@ function panels(){
  if(film){stepMarks();if(film.k!='start')morePanel()}
  const n=notice(),al=$('alarm');al.hidden=!n;if(n){al.style.setProperty('--k',n[0]);setText(al.querySelector('b'),n[1]);setText(al.querySelector('span'),n[2]);const q=al.lastElementChild,k=n[4]&&n[4]!=sel?n[4]:'';q.hidden=!k&&(!n[3]||n[3]=='cost'&&costOn||n[3]=='wash'&&washOn);q.dataset.f=k?'':n[3]||'';if(k)q.dataset.k=k;else delete q.dataset.k;if(n[3]||k)setText(q,k?'Show '+PARTS[k].n.toLowerCase():n[3]=='cost'?'Show cost':n[3]=='wash'?'Best day to wash':n[5]||$(n[3]).textContent)}
  safeTop=n?al.offsetTop+al.offsetHeight+4:60;limitDot();fillBars();
+ messagePanel();
  $('tour').style.setProperty('--p',tour<0?'0%':(tour+tt/7)/(TOUR.length-1)*100+'%');
  $('odo').innerHTML=[...S.mwh.toFixed(1).padStart(6,'0')].map(d=>`<span${d=='.'?' class="d"':''}>${d}</span>`).join('');
  {const q=$('sub').offsetHeight;safeEnd=$('ctl').offsetHeight-(q&&q+8)-12}

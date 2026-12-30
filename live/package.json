@@ -6,6 +6,7 @@
   "dependencies": {
     "aedes": "2.2.1",
     "mqtt": "5.18.1",
+    "nodemailer": "11.4.1",
     "ws": "8.23.4"
   }
 }

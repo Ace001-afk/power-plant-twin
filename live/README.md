@@ -28,6 +28,31 @@ npm run live -- --lan
 
 Then every device in the network can open the page and send readings, without a password. Do this only in a network you trust.
 
+## Messages by email
+
+When a part is going to fail or needs maintenance, the person responsible for it gets an email. This program sends the emails, never the page. Without the setup below nothing is sent, and the page shows who would be told: **Events**, then **Who is told**.
+
+Set it up once:
+
+```bash
+npm run mail
+```
+
+It asks for a mailbox that sends, its app password, and the addresses, one for everyone or one for each person. For Gmail, switch on 2-Step Verification and make an app password at https://myaccount.google.com/apppasswords. Outlook and Hotmail do not allow app passwords any more. At the end it can send a test email. Then start with `npm run live` as usual.
+
+| Message | When | To |
+|---|---|---|
+| Maintenance due | Service due in less than 45 days, at most once a week. Made-up service data, so only with the made-up sensors | whoever is responsible for the part |
+| Slow loss | A reading has been worse than expected for half an hour | the same |
+| Early warning | A reading is rising to its alarm limit | the same |
+| Alarm, trip limit passed, trip | At once | the same |
+
+- A person gets a new message only when it gets worse, not again and again for the same fault. Messages within 4 seconds become one email, and more than 20 emails in an hour are not sent. The page then says so.
+- An email that cannot be sent is tried twice more. The page says for every message whether it was sent, and if not, why.
+- From the made-up sensors every email begins with `[Live demo]`.
+- The settings are in `power-plant-twin-mail.json` in your home folder (Windows: `C:\Users\<name>`), outside the project. Names and addresses can be changed there. The file holds the app password: do not share it. Delete it to stop the emails.
+- With `--lan` every device in the network can send readings, so it can also cause emails. Pages see names, never addresses or the password.
+
 ## How it works
 
 ```
@@ -60,4 +85,4 @@ Another broker works too: choose **Live sensors** in the menu at the top right a
 
 ## Before a real plant uses it
 
-This is a demo. The broker here has no password and no encryption, readings are kept for two hours and only in the page, and the alarm and trip limits are examples. A real plant needs a broker with accounts and encryption, a read-only connection out of the control network that its operators have approved, a database, and limits checked by a plant engineer.
+This is a demo. An email can arrive late or not at all, so it never replaces the alarms of the plant. The broker here has no password and no encryption, readings are kept for two hours and only in the page, and the alarm and trip limits are examples. A real plant needs a broker with accounts and encryption, a read-only connection out of the control network that its operators have approved, a database, and limits checked by a plant engineer.

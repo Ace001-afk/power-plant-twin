@@ -21,7 +21,7 @@ document.addEventListener('pointerdown',e=>{if(!$('source').hidden&&!e.target.cl
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('source').hidden){showSource(false);$('from').focus()}});
 
 /* what became of the notes is told where they are: over the events */
-function saidNotes(t){$('notesaid').textContent=t;$('notesaid').hidden=!t;if(t)showTab('events')}
+function saidNotes(t){$('notesaid').textContent=t;$('notesaid').hidden=!t;if(t){mailsOn=false;showTab('events')}}
 
 /* phone: four buttons, the others follow with More tools or when one of them is in use */
 function toolRow(){const used=costOn||serviceOn||S.drill||!!film;$('acts').classList.toggle('all',toolsOn||used);$('tools').hidden=S.drill||!!film;$('tools').setAttribute('aria-expanded',toolsOn||used)}

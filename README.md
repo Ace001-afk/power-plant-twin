@@ -20,7 +20,7 @@ The page can also show readings that arrive every second over MQTT, the usual pr
 
     npm run live
 
-and open http://localhost:5173/#live=1. How to start faults, show it on a phone, and connect real sensors is explained in `live/README.md`.
+and open http://localhost:5173/#live=1. How to start faults, show it on a phone, and connect real sensors is explained in `live/README.md`. The live demo can also send an email to the person responsible when a part is going to fail or needs maintenance: `npm run mail` sets it up.
 
 ## Expected and actual
 
